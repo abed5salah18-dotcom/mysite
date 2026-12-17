@@ -52,8 +52,9 @@ let products={},selected=null,selectedCode='',selectedColors={},selectedImgs={},
 function parseColors(p){
 if(!p.colors)return[];
 return p.colors.split(',').map(s=>{
-let a=s.trim().split('|');let name=(a[0]||'').trim();let img=a.slice(1).join('|').trim();
+let a=s.trim().split('|');let name=(a[0]||'').trim();let img=(a[1]||'').trim();
 if(name.startsWith('http'))return null;
+if(a[2]=='hidden')return null;
 return name?{name:name,img:img}:null;
 }).filter(Boolean);
 }
@@ -71,7 +72,7 @@ grid.innerHTML='';
 keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 let colors=parseColors(p);
-if(colors.length&&!selectedColors[key]){selectedColors[key]=colors[0].name;selectedImgs[key]=colors[0].img||p.img;}
+if(colors.length&&!colors.find(c=>c.name==selectedColors[key])){selectedColors[key]=colors[0].name;selectedImgs[key]=colors[0].img||p.img;}
 let mainImg=selectedImgs[key]||p.img;
 let gallery=[p.img].concat(p.gallery?p.gallery.split(',').filter(Boolean):[]);
 let thumbsHtml=gallery.length>1?'<div class="thumbs">'+gallery.map(u=>`<img src="${u}" class="${u==mainImg?'active':''}" onclick="selectedImgs['${key}']='${u}';render()">`).join('')+'</div>':'';
