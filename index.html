@@ -3,39 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>متجر عبود</title>
+<title>Abood Gift - متجر هدايا</title>
 <style>
-body{background:#fff5f7;text-align:center;font-family:Tahoma;margin:0;padding:20px}
-h1{color:#e91e63}
-.grid{display:flex;flex-wrap:wrap;gap:15px;justify-content:center}
-.card{background:white;width:200px;border-radius:20px;padding:10px;box-shadow:0 5px 15px #00000020}
-.card img{width:100%;height:180px;object-fit:cover;border-radius:15px}
-.card h3{margin:10px 0 5px}
-.price{color:green;font-weight:bold;font-size:18px}
-.card a{display:block;background:#25D366;color:white;padding:10px;border-radius:50px;text-decoration:none;margin-top:10px}
+body{margin:0;font-family:Arial;background:#fff5f5}
+.header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:35px 15px;border-bottom:5px solid #FFD700}
+.header h1{font-size:42px;margin:0;letter-spacing:1px}
+.header p{font-size:18px;margin:8px 0 0}
+.banner{background:white;margin:15px;border-radius:20px;padding:15px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.1);font-size:18px;font-weight:bold;color:#c00000}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px;padding:15px}
+.card{background:white;border-radius:20px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.12);border:2px solid #FFD700;text-align:center;padding-bottom:12px}
+.card img{width:100%;height:200px;object-fit:cover}
+.card h3{margin:10px 5px 2px;font-size:18px}
+.card p{color:#c00000;font-weight:bold;font-size:18px;margin:5px}
+.card a{display:block;background:#25D366;color:white;padding:10px;margin:6px 10px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px}
+.card a.second{background:#075E54}
+.footer{background:#1a1a1a;color:white;text-align:center;padding:20px;font-size:14px}
+.footer b{color:#FFD700}
 </style>
 </head>
 <body>
-<h1>🎁 متجر عبود</h1>
-<p>اطلب من هنا، والتوصيل علينا</p>
-<div class="grid" id="products"></div>
-
+<div class="header">
+<h1>🎁 Abood Gift 🎁</h1>
+<p>هديتك توصل بكل حب ❤️</p>
+<p style="font-size:14px">دبدوب - فوانيس - ورد - هدايا لكل المناسبات</p>
+</div>
+<div class="banner">✨ اطلب دلوقتي من واتساب .. والتوصيل علينا ✨</div>
+<div id="grid"></div>
+<div class="footer">
+<b>Abood Gift - متجر هدايا</b><br><br>
+واتساب 1: 01509001114<br>
+واتساب 2: 01554223174<br><br>
+Made with ❤️
+</div>
 <script>
-let products = JSON.parse(localStorage.getItem('myProducts') || '[]');
+let products = JSON.parse(localStorage.getItem('products')||'[]');
 if(products.length==0){
- products=[
-  {name:"فانوس رمضان بينك", price:250, img:"https://images.unsplash.com/photo-1513151233558-d860c5398176?w=500"},
-  {name:"دباديب", price:350, img:"https://images.unsplash.com/photo-1559454403-b8fb88521f11?w=500"}
- ];
+products=[
+{name:'دبدوب كبير',price:350,img:'https://i.postimg.cc/5JNwp75P/2.jpg'},
+{name:'فانوس رمضان',price:250,img:'https://i.postimg.cc/5JNwp75P/2.jpg'}
+];
 }
-let box=document.getElementById('products');
+let grid=document.getElementById('grid');
 products.forEach(p=>{
- box.innerHTML+=`<div class="card">
-  <img src="${p.img}">
-  <h3>${p.name}</h3>
-  <div class="price">${p.price} ج</div>
+grid.innerHTML+=`<div class="card">
+<img src="${p.img||p.image||''}">
+<h3>${p.name}</h3>
+<p>${p.price} جنيه</p>
 <a href="https://wa.me/201509001114?text=عايز اطلب ${p.name}">اطلب واتساب 1 - 01509001114</a>
-<a href="https://wa.me/201554223174?text=عايز اطلب ${p.name}">اطلب واتساب 2 - 01554223174</a> </div>`;
+<a class="second" href="https://wa.me/201554223174?text=عايز اطلب ${p.name}">اطلب واتساب 2 - 01554223174</a>
+</div>`;
 });
 </script>
 </body>
