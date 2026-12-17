@@ -24,7 +24,6 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .colorRow button{padding:12px 0;background:#ff4757;color:white}
 .hideLabel{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:bold;color:#c00000;background:#ffe5e5;padding:8px;border-radius:10px;margin-top:4px}
 .hideLabel input{width:auto;margin:0}
-.stockLabel{font-size:12px;font-weight:bold;color:#075E54}
 .preview{width:100%;height:160px;object-fit:contain;background:white;border-radius:12px;display:none;margin:6px 0}
 .mini{width:70px;height:70px;object-fit:cover;border-radius:10px;display:none}
 .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
@@ -60,7 +59,7 @@ label{font-weight:bold;font-size:14px}
 <button onclick="showSection('ordersSection')">📦 الأوردرات <span id="ordersCount"></span></button>
 <button onclick="showSection('productsSection')">🛍️ المنتجات</button>
 <button onclick="showSection('addSection')">➕ إضافة منتج</button>
-<button onclick="showSection('categoriesSection')">📂 الأقسام</button>
+<button onclick="showSection('categoriesSection')">📂 الأقسام والتغليف</button>
 <a class="view" href="index.html">👀 شوف المتجر</a>
 <button onclick="closeMenu()">❌ اقفل القايمة</button></div>
 <div class="box" id="loginBox"><h2 style="text-align:center;color:#c00000">🔒 دخول الادمن</h2><input id="passInput" type="password" placeholder="اكتب الباسورد"><button class="btn-add" onclick="login()">دخول ✅</button><p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p></div>
@@ -73,7 +72,7 @@ label{font-weight:bold;font-size:14px}
 <input id="customCat" placeholder="اكتب اسم القسم الجديد" style="display:none">
 <label>السعر قبل الخصم</label><input id="pOldPrice" type="number">
 <label>السعر بعد الخصم</label><input id="pPrice" type="number">
-<label>📦 عدد القطع الباقية من المنتج (لو ليه ألوان اكتب عدد كل لون تحت)</label>
+<label>📦 عدد القطع الباقية من المنتج كله</label>
 <input id="pStock" type="number" min="0" placeholder="مثال: 3 - سيبها فاضية لو مش عايز تحدد">
 <label>📸 الصورة الرئيسية من جهازك</label>
 <input id="pFile" type="file" accept="image/*" onchange="previewMain(this)">
@@ -84,19 +83,28 @@ label{font-weight:bold;font-size:14px}
 <input id="pGallery" type="file" accept="image/*" multiple onchange="previewGallery(this)">
 <div id="galleryPreview" class="thumbs"></div>
 <textarea id="pDesc" placeholder="وصف المنتج"></textarea>
-<label>🎨 الألوان وصورة وعدد قطع كل لون</label>
+<label>🎨 الألوان وصورة كل لون</label>
 <div id="colorsBox"></div>
 <button class="btn-color" onclick="addColorRow()">➕ اضافة لون تاني</button>
 <button class="btn-add" id="saveBtn" onclick="saveProduct()">حفظ المنتج ✅</button>
 <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()">الغاء التعديل ❌</button>
 <p id="status" style="text-align:center;font-weight:bold;color:#c00000"></p>
 </div></div>
-<div id="categoriesSection" class="section"><div class="box">
+<div id="categoriesSection" class="section">
+<div class="box">
 <h2 style="text-align:center;color:#c00000">📂 الأقسام</h2>
-<input id="newCat" placeholder="اكتب اسم قسم جديد، مثال: عيد ميلاد">
+<input id="newCat" placeholder="اكتب اسم قسم جديد، مثال: شوكولاتة">
 <button class="btn-add" onclick="addCategory()">➕ اضافة القسم</button>
 <div id="catsList"></div>
-</div></div>
+</div>
+<div class="box">
+<h2 style="text-align:center;color:#075E54">🎁 سعر تغليف البوكس</h2>
+<label>قيمة التغليف اللي هتتزود على بوكس العميل</label>
+<input id="boxFeeInput" type="number" min="0" placeholder="مثال: 50">
+<button class="btn-done" onclick="saveBoxFee()">حفظ سعر التغليف ✅</button>
+<p id="boxFeeMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
+</div>
+</div>
 <div id="ordersSection" class="section"><div id="ordersList"></div></div>
 <div id="productsSection" class="section">
 <h2 style="text-align:center;color:#c00000">🛍️ المنتجات الحالية</h2>
@@ -113,9 +121,20 @@ firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
 var catsDb=firebase.database().ref('categories');
+var settingsDb=firebase.database().ref('settings');
 let products={},categories={},editingKey=null,galleryImages=[];
-const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان'];
+const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان','شوكولاتة'];
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
+settingsDb.on('value',snap=>{
+let s=snap.val()||{};
+boxFeeInput.value=s.boxFee!==undefined?s.boxFee:50;
+boxFeeMsg.innerText='سعر التغليف الحالي: '+(s.boxFee!==undefined?s.boxFee:50)+' جنيه';
+});
+async function saveBoxFee(){
+let fee=Number(boxFeeInput.value||0);
+await settingsDb.update({boxFee:fee});
+alert('اتحفظ سعر التغليف '+fee+' جنيه ✅');
+}
 function allCategories(){
 let cats=[...DEFAULT_CATS];
 Object.values(categories).forEach(c=>{if(c&&!cats.includes(c))cats.push(c);});
@@ -153,7 +172,8 @@ ordersList.innerHTML='<h2 style="text-align:center;color:#075E54;margin-top:25px
 if(!keys.length){ordersList.innerHTML+='<p style="text-align:center">لسه مفيش أوردرات</p>';return;}
 keys.forEach(key=>{let o=data[key];
 let itemsHtml=o.items&&o.items.length?o.items.map(i=>`<p>• ${i.name} (${i.code||''}) - اللون: ${i.color||'-'} - الكمية: ${i.qty} - ${i.price*i.qty} جنيه</p>`).join(''):'';
-ordersList.innerHTML+=`<div class="order">${o.img?`<img src="${o.img}">`:''}<p><b>${o.category=='بوكس خاص 🎁'?'🎁 بوكس العميل':'🎁 المنتج'}:</b> ${o.product||''} ${o.code?'('+o.code+')':''}</p>${itemsHtml}<p><b>🎨 اللون:</b> ${o.color||'-'}</p><p><b>💰 السعر:</b> ${o.price||''} جنيه</p><p><b>👤 الاسم:</b> ${o.name||''}</p><p><b>📱 الموبايل:</b> <a href="tel:${o.phone}">${o.phone||''}</a> - <a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></p><p><b>🏠 العنوان:</b> ${o.address||''}</p><p><b>📝 ملاحظة:</b> ${o.note||'-'}</p><p style="color:#888;font-size:12px">${o.date||''}</p><button class="btn-done" onclick="if(confirm('الأوردر ده تمام وتمسحه؟'))ordersDb.child('${key}').remove()">✅ خلصت الأوردر - امسحه</button></div>`;});
+let feeHtml=o.boxFee?`<p><b>🎁 قيمة التغليف:</b> ${o.boxFee} جنيه</p>`:'';
+ordersList.innerHTML+=`<div class="order">${o.img?`<img src="${o.img}">`:''}<p><b>${o.category=='بوكس خاص 🎁'?'🎁 بوكس العميل':'🎁 المنتج'}:</b> ${o.product||''}</p>${itemsHtml}${feeHtml}<p><b>🎨 اللون:</b> ${o.color||'-'}</p><p><b>💰 المجموع:</b> ${o.price||''} جنيه</p><p><b>👤 الاسم:</b> ${o.name||''}</p><p><b>📱 الموبايل:</b> <a href="tel:${o.phone}">${o.phone||''}</a> - <a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></p><p><b>🏠 العنوان:</b> ${o.address||''}</p><p><b>📝 ملاحظة:</b> ${o.note||'-'}</p><p style="color:#888;font-size:12px">${o.date||''}</p><button class="btn-done" onclick="if(confirm('الأوردر ده تمام وتمسحه؟'))ordersDb.child('${key}').remove()">✅ خلصت الأوردر - امسحه</button></div>`;});
 });
 function previewMain(input){if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';removeMainBtn.style.display='block';}}
 function removeMainImage(){if(!confirm('تشيل الصورة الرئيسية؟'))return;pFile.value='';pImg.value='';mainPreview.src='';mainPreview.style.display='none';removeMainBtn.style.display='none';}
@@ -167,10 +187,10 @@ ${g.finished?'<div class="finishedLabel">🚫 سيتوفر قريبا</div>':''}
 function toggleFinished(i){galleryImages[i].finished=!galleryImages[i].finished;renderGallery();}
 function removeGalleryImage(i){if(!confirm('تشيل الصورة دي؟'))return;galleryImages.splice(i,1);renderGallery();}
 function previewGallery(input){[...input.files].forEach(f=>galleryImages.push({url:URL.createObjectURL(f),finished:false}));renderGallery();}
-function addColorRow(name='',img='',hidden=false,stock=''){
+function addColorRow(name='',img='',hidden=false){
 let isCustom=name&&!COLORS.includes(name);
 let div=document.createElement('div');div.className='colorRow';
-div.innerHTML=`<div><select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'"><option value="">اللون</option>${COLORS.map(c=>`<option ${c==name?'selected':''}>${c}</option>`).join('')}<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option></select><input class="customColor" placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}"><label class="stockLabel">📦 باقي كام قطعة؟</label><input class="cStock" type="number" min="0" placeholder="مثال: 2" value="${stock}"><label class="hideLabel"><input type="checkbox" class="cHidden" ${hidden?'checked':''}> 🚫 سيتوفر قريبا</label></div>
+div.innerHTML=`<div><select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'"><option value="">اللون</option>${COLORS.map(c=>`<option ${c==name?'selected':''}>${c}</option>`).join('')}<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option></select><input class="customColor" placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}"><label class="hideLabel"><input type="checkbox" class="cHidden" ${hidden?'checked':''}> 🚫 سيتوفر قريبا</label></div>
 <div><input class="cFile" type="file" accept="image/*" onchange="let i=this.nextElementSibling;if(this.files[0]){i.src=URL.createObjectURL(this.files[0]);i.style.display='block'}"><img class="mini" src="${img}" style="display:${img?'block':'none'}"><input class="cImg" placeholder="او لينك صورة" value="${img}"><button style="background:#ff4757;color:white;padding:8px;font-size:12px" onclick="let r=this.closest('.colorRow');r.querySelector('.cFile').value='';r.querySelector('.cImg').value='';let i=r.querySelector('.mini');i.src='';i.style.display='none'">🗑️ شيل صورة اللون</button></div>
 <button onclick="this.parentElement.remove()">🗑️</button>`;
 colorsBox.appendChild(div);
@@ -183,16 +203,10 @@ let j=await r.json();
 if(!j.secure_url)throw new Error(j.error?j.error.message:'الرفع فشل');
 return j.secure_url;
 }
-function stockText(p){
-let parts=[];
-if(p.stock!==undefined&&p.stock!=='')parts.push('باقي '+p.stock+' قطعة');
-if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');if(a[3]!==undefined&&a[3]!=='')parts.push(a[0]+': باقي '+a[3]);});
-return parts.join(' - ');
-}
 db.on('value',snap=>{
 products=snap.val()||{};list.innerHTML='';renderCategoryOptions();renderCatsList();
 Object.keys(products).forEach(key=>{let p=products[key];
-list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="stockTxt">${stockText(p)}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
+list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'📦 باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
 });
 async function saveProduct(){
 try{
@@ -213,8 +227,7 @@ if(!n)continue;
 let img=r.querySelector('.cImg').value.trim();
 let f=r.querySelector('.cFile').files[0];
 if(f)img=await uploadFile(f);
-let stock=r.querySelector('.cStock').value.trim();
-colorParts.push(n+'|'+img+'|'+(r.querySelector('.cHidden').checked?'hidden':'')+'|'+stock);
+colorParts.push(n+'|'+img+'|'+(r.querySelector('.cHidden').checked?'hidden':''));
 }
 let category=pCategory.value=='__custom'?customCat.value.trim():pCategory.value;
 if(category&&!allCategories().includes(category))await catsDb.push(category);
@@ -234,7 +247,7 @@ mainPreview.src=p.img;mainPreview.style.display=p.img?'block':'none';
 removeMainBtn.style.display=p.img?'block':'none';
 pFile.value='';pGallery.value='';renderGallery();
 colorsBox.innerHTML='';
-if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),(a[1]||'').trim(),a[2]=='hidden',(a[3]||'').trim());});
+if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),(a[1]||'').trim(),a[2]=='hidden');});
 if(!colorsBox.children.length)addColorRow();
 formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';
 showSection('addSection');
