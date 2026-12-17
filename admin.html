@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Abood Gift - لوحة التحكم</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Abood Gift - Admin</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <style>
@@ -9,56 +9,99 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding:15px}
 .header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:25px 10px;border-radius:20px}
 .header h1{margin:0;font-size:32px}
 .box{background:white;padding:15px;border-radius:20px;margin-top:15px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
-input,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px}
-button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer}
-.btn-add{background:#c00000;color:white}.btn-del{background:#ff4757;color:white;margin-top:8px}
-.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px;margin-top:15px;position:relative}
-.card img{width:100%;height:180px;object-fit:cover}
-.card .desc{color:#555;font-size:14px;padding:0 10px}
-.badge{position:absolute;top:10px;left:10px;background:#FFD700;color:#c00000;padding:6px 10px;border-radius:20px;font-weight:bold;font-size:13px}
-.old{color:#999;text-decoration:line-through;font-size:14px}.new{color:#c00000;font-weight:bold;font-size:18px}
+input,textarea,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px;background:white}
+button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:6px}
+.btn-add{background:#c00000;color:white}.btn-del{background:#ff4757;color:white}.btn-edit{background:#FFD700;color:#c00000}
+.btn-color{background:#eee;color:#c00000}.btn-cancel{background:#333;color:white;display:none}
+.colorRow{display:grid;grid-template-columns:110px 1fr 45px;gap:6px;align-items:start}
+.colorRow button{padding:12px 0;background:#ff4757;color:white}
+.customColor{display:none}
+.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding:0 10px 10px;margin-top:15px}
+.card img{width:calc(100% + 20px);margin:0 -10px;height:180px;object-fit:cover}
+.desc{color:#555;font-size:14px;word-break:break-all}.new{color:#c00000;font-weight:bold;font-size:18px}
 a.view{display:block;text-align:center;background:#25D366;color:white;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:15px}
 label{font-weight:bold;font-size:14px}
 </style>
 </head>
 <body>
-<div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر - Admin</p></div>
-<div class="box"><h2 style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
+<div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
+<div class="box">
+<h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
-<label>السعر قبل الخصم</label><input id="pOldPrice" type="number" placeholder="مثال: 500">
-<label>السعر بعد الخصم</label><input id="pPrice" type="number" placeholder="مثال: 350">
-<input id="pImg" placeholder="رابط الصورة المباشر i.postimg.cc">
+<label>السعر قبل الخصم</label><input id="pOldPrice" type="number" placeholder="500">
+<label>السعر بعد الخصم</label><input id="pPrice" type="number" placeholder="350">
+<input id="pImg" placeholder="رابط الصورة الرئيسية i.postimg.cc">
 <textarea id="pDesc" placeholder="وصف المنتج"></textarea>
-<label>🎨 الألوان المتاحة</label>
-<input id="pColors" placeholder="مثال: احمر, ازرق, اخضر, بيج">
-<p style="color:#888;font-size:13px;margin:2px">اكتب كل لون وبينه فاصلة , ولو مفيش ألوان سيبها فاضية</p>
-<button class="btn-add" onclick="addProduct()">حفظ المنتج ✅</button></div>
-<a class="view" href="index.html">👀 شوف المتجر</a><div id="list"></div>
+<label>🎨 اختار الألوان وحط صورة كل لون</label>
+<div id="colorsBox"></div>
+<button class="btn-color" onclick="addColorRow()">➕ اضافة لون تاني</button>
+<button class="btn-add" id="saveBtn" onclick="saveProduct()">حفظ المنتج ✅</button>
+<button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()">الغاء التعديل ❌</button>
+</div>
+<a class="view" href="index.html">👀 شوف المتجر</a>
+<div id="list"></div>
 <script>
 let pass=prompt("اكتب باسورد الادمن 🔒");
-if(pass!=="abood123"){alert("الباسورد غلط ❌");window.location.href="index.html";}
+if(pass!=="abood123"){alert("الباسورد غلط ❌");location.href="index.html";}
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
-function render(){
-db.on('value',function(snap){
-let list=document.getElementById('list');let data=snap.val();
-list.innerHTML='<h2 style="text-align:center;color:#c00000;margin-top:20px">المنتجات الحالية</h2>';
-if(!data){list.innerHTML+='<p style="text-align:center">مفيش منتجات لسه</p>';return;}
-Object.keys(data).forEach(function(key){let p=data[key];
-let disc='';if(p.oldPrice && Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;}
-list.innerHTML+=`<div class="card">${disc}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="desc">🎨 ${p.colors||'مفيش ألوان'}</p>${p.oldPrice&&Number(p.oldPrice)>Number(p.price)?`<span class="old">${p.oldPrice} جنيه</span><br><span class="new">${p.price} جنيه</span>`:`<span class="new">${p.price} جنيه</span>`}<button class="btn-del" onclick="delProduct('${key}')">مسح المنتج 🗑️</button></div>`;
+let products={},editingKey=null;
+const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
+
+function addColorRow(name='',img=''){
+let isCustom=name && !COLORS.includes(name);
+let div=document.createElement('div');div.className='colorRow';
+div.innerHTML=`
+<div>
+<select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'">
+<option value="">اختار اللون</option>
+${COLORS.map(c=>`<option value="${c}" ${c==name?'selected':''}>${c}</option>`).join('')}
+<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option>
+</select>
+<input class="customColor" placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}">
+</div>
+<input class="cImg" placeholder="لينك صورة اللون" value="${img}">
+<button onclick="this.parentElement.remove()">🗑️</button>`;
+colorsBox.appendChild(div);
+}
+addColorRow();
+
+db.on('value',snap=>{
+products=snap.val()||{};list.innerHTML='<h2 style="text-align:center;color:#c00000">المنتجات الحالية</h2>';
+Object.keys(products).forEach(key=>{let p=products[key];
+list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="desc">🎨 ${p.colors||'مفيش ألوان'}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل المنتج</button><button class="btn-del" onclick="delProduct('${key}')">🗑️ مسح المنتج</button></div>`;
 });
 });
+
+function saveProduct(){
+let colors=[...document.querySelectorAll('.colorRow')].map(r=>{
+let sel=r.querySelector('.cSelect').value;
+let n=sel=='__custom'?r.querySelector('.customColor').value.trim():sel;
+let i=r.querySelector('.cImg').value.trim();
+return n?(i?n+'|'+i:n):'';
+}).filter(Boolean).join(', ');
+let data={name:pName.value.trim(),price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:pImg.value.trim(),desc:pDesc.value.trim(),colors};
+if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر والصورة الرئيسية');return;}
+if(editingKey){db.child(editingKey).update(data);alert('اتعدل ✅');}
+else{db.push(data);alert('اتحفظ ✅');}
+cancelEdit();
 }
-function addProduct(){
-let name=document.getElementById('pName').value.trim();let price=document.getElementById('pPrice').value.trim();let oldPrice=document.getElementById('pOldPrice').value.trim();let img=document.getElementById('pImg').value.trim();let desc=document.getElementById('pDesc').value.trim();let colors=document.getElementById('pColors').value.trim();
-if(!name||!price||!img){alert('اكتب الاسم والسعر ورابط الصورة');return;}
-db.push({name:name,price:price,oldPrice:oldPrice||price,img:img,desc:desc,colors:colors});
-['pName','pPrice','pOldPrice','pImg','pDesc','pColors'].forEach(id=>document.getElementById(id).value='');alert('اتحفظ وظهر عند كل الناس ✅');
+function editProduct(key){
+let p=products[key];editingKey=key;
+pName.value=p.name||'';pPrice.value=p.price||'';pOldPrice.value=p.oldPrice||'';pImg.value=p.img||'';pDesc.value=p.desc||'';
+colorsBox.innerHTML='';
+if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow(a[0]||'',a[1]||'');});
+if(!colorsBox.children.length)addColorRow();
+formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';
+scrollTo({top:0,behavior:'smooth'});
 }
-function delProduct(key){db.child(key).remove();}
-render();
+function cancelEdit(){
+editingKey=null;['pName','pPrice','pOldPrice','pImg','pDesc'].forEach(id=>document.getElementById(id).value='');
+colorsBox.innerHTML='';addColorRow();
+formTitle.innerText='➕ اضافة منتج جديد';saveBtn.innerText='حفظ المنتج ✅';cancelBtn.style.display='none';
+}
+function delProduct(key){if(confirm('متأكد تمسح المنتج؟'))db.child(key).remove();}
 </script>
 </body>
 </html>
