@@ -4,7 +4,6 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Abood Gift - Admin</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
 <style>
 body{margin:0;font-family:Arial;background:#fff5f5;padding:15px}
 .header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:25px 10px;border-radius:20px}
@@ -29,7 +28,6 @@ label{font-weight:bold;font-size:14px}
 <body>
 <div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
 <div class="box" id="loginBox"><h2 style="text-align:center;color:#c00000">🔒 دخول الادمن</h2><input id="passInput" type="password" placeholder="اكتب الباسورد"><button class="btn-add" onclick="login()">دخول ✅</button><p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p></div>
-
 <div id="adminArea">
 <div class="box">
 <h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
@@ -51,13 +49,11 @@ label{font-weight:bold;font-size:14px}
 <a class="view" href="index.html">👀 شوف المتجر</a>
 <div id="list"></div>
 </div>
-
 <script>
 function login(){if(passInput.value.trim()==="abood123"){loginBox.style.display='none';adminArea.style.display='block';}else loginMsg.innerText='الباسورد غلط';}
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
-var storage=firebase.storage();
 let products={},editingKey=null;
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 function previewMain(input){if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';}}
@@ -71,9 +67,13 @@ colorsBox.appendChild(div);
 }
 addColorRow();
 async function uploadFile(file){
-let ref=storage.ref('products/'+Date.now()+'_'+file.name);
-await ref.put(file);
-return await ref.getDownloadURL();
+let fd=new FormData();
+fd.append('file',file);
+fd.append('upload_preset','store-upload');
+let r=await fetch('https://api.cloudinary.com/v1_1/y4ierouo/image/upload',{method:'POST',body:fd});
+let j=await r.json();
+if(!j.secure_url)throw new Error(j.error?j.error.message:'الرفع فشل');
+return j.secure_url;
 }
 db.on('value',snap=>{
 products=snap.val()||{};list.innerHTML='<h2 style="text-align:center;color:#c00000">المنتجات الحالية</h2>';
@@ -99,7 +99,7 @@ let data={name:pName.value.trim(),price:pPrice.value.trim(),oldPrice:pOldPrice.v
 if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر واختار صورة');return;}
 if(editingKey)await db.child(editingKey).update(data);else await db.push(data);
 alert('اتحفظ ✅');cancelEdit();
-}catch(e){alert('حصلت مشكلة في الرفع: '+e.message+'\nاتأكد انك فعلت Storage وحطيت الـ Rules');}
+}catch(e){alert('حصلت مشكلة في الرفع: '+e.message);}
 saveBtn.disabled=false;status.innerText='';
 }
 function editProduct(key){
