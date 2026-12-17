@@ -18,16 +18,14 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 .card{background:white;border-radius:18px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.12);border:2px solid #FFD700;text-align:center;padding-bottom:10px;position:relative}
 .imgWrap{position:relative;background:white}
 .card img.main{width:100%;height:160px;object-fit:contain;background:white;cursor:zoom-in;display:block}
-.card img.main.finished{filter:grayscale(100%);opacity:.5}
-.finishedBig{position:absolute;top:62px;right:0;left:0;background:rgba(192,0,0,.92);color:white;font-weight:bold;font-size:17px;padding:7px 0;transform:rotate(-8deg);z-index:3;pointer-events:none}
+.finishedBig{position:absolute;top:8px;right:8px;background:#c00000;color:white;font-weight:bold;font-size:12px;padding:6px 10px;border-radius:20px;z-index:3;pointer-events:none;border:2px solid #FFD700}
 .zoomHint{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.6);color:white;padding:3px 8px;border-radius:15px;font-size:11px;z-index:2;pointer-events:none}
 .card h3{margin:8px 4px 2px;font-size:15px}
 .thumbs{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:6px}
 .thumbWrap{position:relative;width:42px;height:42px;cursor:pointer}
 .thumbWrap img{width:42px;height:42px;object-fit:cover;border-radius:8px;border:2px solid #ddd}
 .thumbWrap.active img{border-color:#c00000}
-.thumbWrap.finished img{filter:grayscale(100%);opacity:.45}
-.thumbWrap .finishedSmall{position:absolute;top:13px;right:0;left:0;background:rgba(192,0,0,.92);color:white;font-size:8px;font-weight:bold;padding:2px 0}
+.thumbWrap .finishedSmall{position:absolute;bottom:0;right:0;left:0;background:rgba(192,0,0,.92);color:white;font-size:7px;font-weight:bold;padding:2px 0;border-radius:0 0 8px 8px}
 .card .desc{color:#555;font-size:12px;padding:0 6px;margin:3px}.card .code{color:#888;font-size:11px;margin:3px}
 .card .cat{color:#c00000;font-weight:bold;font-size:11px;margin-top:6px}
 .old{color:#999;text-decoration:line-through;font-size:13px}.new{color:#c00000;font-weight:bold;font-size:18px}
@@ -38,7 +36,7 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 .colors{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:6px}
 .colorBtn{background:white;color:#333;border:2px solid #ddd;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold;cursor:pointer}
 .colorBtn.active{background:#c00000;color:white;border-color:#FFD700}
-.colorBtn.finished{background:#eee;color:#999;border-color:#ccc;cursor:not-allowed;opacity:.85}
+.colorBtn.finished{background:#fff5f5;color:#c00000;border-color:#ff4757;cursor:pointer}
 .footer{background:#1a1a1a;color:white;text-align:center;padding:20px}.footer b{color:#FFD700}
 #cartBtn{position:fixed;bottom:15px;right:15px;left:15px;background:#c00000;color:white;border:3px solid #FFD700;padding:14px;border-radius:18px;font-weight:bold;font-size:17px;cursor:pointer;z-index:900;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .modal{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.7);z-index:999;overflow:auto}
@@ -57,7 +55,6 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 #toast{display:none;position:fixed;top:20px;right:15px;left:15px;background:#25D366;color:white;text-align:center;padding:14px;border-radius:15px;font-weight:bold;z-index:1000}
 #lightbox{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.95);z-index:2000;text-align:center}
 #lightbox img{max-width:100%;max-height:82vh;margin-top:55px;object-fit:contain}
-#lightbox img.finished{filter:grayscale(100%);opacity:.55}
 #lbClose{position:absolute;top:12px;right:12px;width:45px;height:45px;background:#c00000;color:white;border:0;border-radius:50%;font-size:20px;cursor:pointer;z-index:3}
 .lbArrow{position:absolute;top:45%;width:48px;height:48px;background:rgba(255,255,255,.9);color:#c00000;border:0;border-radius:50%;font-size:24px;font-weight:bold;cursor:pointer;z-index:3}
 #lbPrev{right:10px}#lbNext{left:10px}
@@ -121,7 +118,7 @@ function openProductImage(key){openLightbox(productImages(key),0,products[key].n
 function openLightbox(imgs,index,title){lbImages=imgs;lbIndex=index;lbTitle=title||'';showLightbox();lightbox.style.display='block';}
 function showLightbox(){
 let cur=lbImages[lbIndex];
-lbImg.src=cur.url;lbImg.className=cur.finished?'finished':'';
+lbImg.src=cur.url;
 lbCaption.innerText=lbTitle+(cur.finished?' - 🚫 سيتوفر قريبا':'');
 lbCount.innerText=lbImages.length>1?(lbIndex+1)+' / '+lbImages.length:'';
 lbPrev.style.display=lbNext.style.display=lbImages.length>1?'block':'none';
@@ -151,30 +148,30 @@ grid.innerHTML='';
 keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 let colors=parseColors(p);
-let currentColor=colors.find(c=>c.name==selectedColors[key]&&!c.finished);
-if(colors.length&&!currentColor){
-let firstAvailable=colors.find(c=>!c.finished);
-if(firstAvailable){selectedColors[key]=firstAvailable.name;selectedImgs[key]=firstAvailable.img||p.img;selectedFinished[key]=false;}
-else{selectedColors[key]='';selectedImgs[key]=colors[0].img||p.img;selectedFinished[key]=true;}
+if(colors.length&&!colors.find(c=>c.name==selectedColors[key])){
+let first=colors[0];
+selectedColors[key]=first.name;
+selectedImgs[key]=first.img||p.img;
+selectedFinished[key]=first.finished;
 }
 let mainImg=selectedImgs[key]||p.img;
 let isFinished=!!selectedFinished[key];
 let gallery=[{url:p.img,finished:false}].concat(parseGallery(p));
-let thumbsHtml=gallery.length>1?'<div class="thumbs">'+gallery.map(g=>`<div class="thumbWrap ${g.url==mainImg?'active':''} ${g.finished?'finished':''}" onclick="chooseThumb('${key}','${g.url}',${g.finished})"><img src="${g.url}">${g.finished?'<div class="finishedSmall">سيتوفر قريبا</div>':''}</div>`).join('')+'</div>':'';
+let thumbsHtml=gallery.length>1?'<div class="thumbs">'+gallery.map(g=>`<div class="thumbWrap ${g.url==mainImg?'active':''}" onclick="chooseThumb('${key}','${g.url}',${g.finished})"><img src="${g.url}">${g.finished?'<div class="finishedSmall">سيتوفر قريبا</div>':''}</div>`).join('')+'</div>':'';
 let disc='';let priceHtml=`<p class="new">${p.price} جنيه</p>`;
 if(p.oldPrice&&Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;priceHtml=`<p><span class="old">${p.oldPrice} جنيه</span> <span class="new">${p.price} جنيه</span></p>`;}
-let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:12px;margin:4px">🎨 اختار اللون:</p><div class="colors">'+colors.map(c=>c.finished
-?`<button class="colorBtn finished" onclick="alert('اللون ${c.name} سيتوفر قريبا 🚫')">🚫 ${c.name} - سيتوفر قريبا</button>`
-:`<button class="colorBtn ${selectedColors[key]==c.name?'active':''}" onclick="chooseColor('${key}','${c.name}')">${c.name}</button>`).join('')+'</div>':'';
-grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main ${isFinished?'finished':''}" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="cart" onclick="addToCart('${key}','${code}')">🛒 ضيف للسلة</button><button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب لوحده</button><a onclick="quickOrder('${key}','${code}')">💬 واتساب 01509001114</a></div>`;
+let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:12px;margin:4px">🎨 اختار اللون:</p><div class="colors">'+colors.map(c=>`<button class="colorBtn ${c.finished?'finished':''} ${selectedColors[key]==c.name?'active':''}" onclick="chooseColor('${key}','${c.name}')">${c.finished?'🚫 ':''}${c.name}${c.finished?' - سيتوفر قريبا':''}</button>`).join('')+'</div>':'';
+grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="cart" onclick="addToCart('${key}','${code}')">🛒 ضيف للسلة</button><button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب لوحده</button><a onclick="quickOrder('${key}','${code}')">💬 واتساب 01509001114</a></div>`;
 });
 }
 function chooseColor(key,name){
 let c=parseColors(products[key]).find(x=>x.name==name);
-if(!c||c.finished){alert('اللون ده سيتوفر قريبا 🚫');return;}
-selectedColors[key]=name;selectedFinished[key]=false;
+if(!c)return;
+selectedColors[key]=name;
+selectedFinished[key]=c.finished;
 if(c.img)selectedImgs[key]=c.img;
 render();
+if(c.finished)alert('اللون '+name+' سيتوفر قريبا 🚫');
 }
 function saveCart(){localStorage.setItem('aboodCart',JSON.stringify(cart));updateCartBtn();}
 function cartCount(){return cart.reduce((s,i)=>s+i.qty,0);}
