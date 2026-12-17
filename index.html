@@ -7,18 +7,27 @@
 <style>
 body{margin:0;font-family:Arial;background:#fff5f5}
 .header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:35px 15px;border-bottom:5px solid #FFD700}
-.header h1{font-size:42px;margin:0;letter-spacing:1px}
+.header h1{font-size:42px;margin:0}
 .header p{font-size:18px;margin:8px 0 0}
-.banner{background:white;margin:15px;border-radius:20px;padding:15px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.1);font-size:18px;font-weight:bold;color:#c00000}
+.banner{background:white;margin:15px;border-radius:20px;padding:15px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.1);font-weight:bold;color:#c00000}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px;padding:15px}
 .card{background:white;border-radius:20px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.12);border:2px solid #FFD700;text-align:center;padding-bottom:12px}
 .card img{width:100%;height:200px;object-fit:cover}
-.card h3{margin:10px 5px 2px;font-size:18px}
+.card h3{margin:10px 5px 2px}
 .card p{color:#c00000;font-weight:bold;font-size:18px;margin:5px}
-.card a{display:block;background:#25D366;color:white;padding:10px;margin:6px 10px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px}
+.card button{background:#c00000;color:white;border:0;padding:11px 15px;border-radius:12px;font-weight:bold;width:90%;margin:5px;cursor:pointer;font-size:15px}
+.card a{display:block;background:#25D366;color:white;padding:10px;margin:6px 10px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:13px}
 .card a.second{background:#075E54}
-.footer{background:#1a1a1a;color:white;text-align:center;padding:20px;font-size:14px}
+.footer{background:#1a1a1a;color:white;text-align:center;padding:20px}
 .footer b{color:#FFD700}
+/* فورم الطلب */
+#orderBox{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.7);z-index:999}
+#orderForm{background:white;margin:40px 15px;padding:20px;border-radius:20px}
+#orderForm h2{text-align:center;color:#c00000;margin:0 0 15px}
+#orderForm input,#orderForm textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px}
+#orderForm button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer}
+.btn-send{background:#25D366;color:white}
+.btn-close{background:#eee;margin-top:8px}
 </style>
 </head>
 <body>
@@ -27,15 +36,24 @@ body{margin:0;font-family:Arial;background:#fff5f5}
 <p>هديتك توصل بكل حب ❤️</p>
 <p style="font-size:14px">دبدوب - فوانيس - ورد - هدايا لكل المناسبات</p>
 </div>
-<div class="banner">✨ اطلب دلوقتي من واتساب .. والتوصيل علينا ✨</div>
+<div class="banner">✨ اطلب دلوقتي واملى بياناتك .. وهنكلمك نأكد الأوردر ✨</div>
 <div id="grid"></div>
-<div class="footer">
-<b>Abood Gift - متجر هدايا</b><br><br>
-واتساب 1: 01509001114<br>
-واتساب 2: 01554223174<br><br>
-Made with ❤️
+<div class="footer"><b>Abood Gift</b><br><br>واتساب 1: 01509001114<br>واتساب 2: 01554223174</div>
+
+<div id="orderBox">
+<div id="orderForm">
+<h2 id="orderTitle">اطلب المنتج</h2>
+<input id="cName" placeholder="اسمك">
+<input id="cPhone" placeholder="رقم موبايلك">
+<input id="cAddress" placeholder="عنوانك بالتفصيل">
+<textarea id="cNote" placeholder="اكتب كارت الهدية او اي ملاحظة"></textarea>
+<button class="btn-send" onclick="sendOrder()">ابعت الأوردر على واتساب ✅</button>
+<button class="btn-close" onclick="closeOrder()">الغاء</button>
 </div>
+</div>
+
 <script>
+let selectedProduct='';
 let products = JSON.parse(localStorage.getItem('products')||'[]');
 if(products.length==0){
 products=[
@@ -49,10 +67,27 @@ grid.innerHTML+=`<div class="card">
 <img src="${p.img||p.image||''}">
 <h3>${p.name}</h3>
 <p>${p.price} جنيه</p>
-<a href="https://wa.me/201509001114?text=عايز اطلب ${p.name}">اطلب واتساب 1 - 01509001114</a>
-<a class="second" href="https://wa.me/201554223174?text=عايز اطلب ${p.name}">اطلب واتساب 2 - 01554223174</a>
+<button onclick="openOrder('${p.name}')">🎁 اطلب المنتج ده</button>
+<a href="https://wa.me/201509001114?text=عايز اطلب ${p.name}">واتساب 1 - 01509001114</a>
+<a class="second" href="https://wa.me/201554223174?text=عايز اطلب ${p.name}">واتساب 2 - 01554223174</a>
 </div>`;
 });
+function openOrder(name){
+selectedProduct=name;
+document.getElementById('orderTitle').innerText='اطلب: '+name;
+document.getElementById('orderBox').style.display='block';
+}
+function closeOrder(){document.getElementById('orderBox').style.display='none';}
+function sendOrder(){
+let n=document.getElementById('cName').value;
+let ph=document.getElementById('cPhone').value;
+let ad=document.getElementById('cAddress').value;
+let note=document.getElementById('cNote').value;
+if(!n||!ph||!ad){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
+let msg=`أوردر جديد من Abood Gift 🎁%0A%0Aالمنتج: ${selectedProduct}%0Aالاسم: ${n}%0Aالموبايل: ${ph}%0Aالعنوان: ${ad}%0Aملاحظة: ${note}`;
+window.open('https://wa.me/201509001114?text='+msg,'_blank');
+closeOrder();
+}
 </script>
 </body>
 </html>
