@@ -1,89 +1,49 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Abood Gift - لوحة التحكم</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Abood Gift - لوحة التحكم</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <style>
 body{margin:0;font-family:Arial;background:#fff5f5;padding:15px}
 .header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:25px 10px;border-radius:20px}
 .header h1{margin:0;font-size:32px}
-.header p{margin:5px 0 0}
 .box{background:white;padding:15px;border-radius:20px;margin-top:15px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
-.box h2{color:#c00000;margin:0 0 10px;text-align:center}
 input{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px}
 button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer}
-.btn-add{background:#c00000;color:white}
-.btn-del{background:#ff4757;color:white;margin-top:8px}
+.btn-add{background:#c00000;color:white}.btn-del{background:#ff4757;color:white;margin-top:8px}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px;margin-top:15px}
 .card img{width:100%;height:180px;object-fit:cover}
-.card h3{margin:8px 0 2px}
-.card p{color:#c00000;font-weight:bold;margin:3px}
 a.view{display:block;text-align:center;background:#25D366;color:white;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:15px}
-small{color:#666;display:block;text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="header">
-<h1>🎁 Abood Gift 🎁</h1>
-<p>لوحة تحكم المتجر - Admin</p>
-</div>
-
-<div class="box">
-<h2>➕ اضافة منتج جديد</h2>
-<input id="pName" placeholder="اسم المنتج - مثال: دبدوب كبير">
-<input id="pPrice" type="number" placeholder="السعر - مثال: 350">
-<input id="pImg" placeholder="رابط الصورة المباشر من postimages - اخره .jpg">
-<button class="btn-add" onclick="addProduct()">حفظ المنتج ✅</button>
-<small>لازم الرابط يكون رابط مباشر، مش لينك درايف</small>
-</div>
-
-<a class="view" href="index.html">👀 شوف المتجر</a>
-
-<div id="list"></div>
-
+<div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر - Admin</p></div>
+<div class="box"><h2 style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2><input id="pName" placeholder="اسم المنتج"><input id="pPrice" type="number" placeholder="السعر"><input id="pImg" placeholder="رابط الصورة المباشر"><button class="btn-add" onclick="addProduct()">حفظ المنتج ✅</button></div>
+<a class="view" href="index.html">👀 شوف المتجر</a><div id="list"></div>
 <script>
-let pass = prompt("اكتب باسورد الادمن 🔒");
-if(pass !== "abood123"){
-alert("الباسورد غلط ❌");
-window.location.href = "index.html";
-}
-function getProducts(){return JSON.parse(localStorage.getItem('products')||'[]');}
-function saveProducts(arr){localStorage.setItem('products',JSON.stringify(arr));}
+let pass=prompt("اكتب باسورد الادمن 🔒");
+if(pass!=="abood123"){alert("الباسورد غلط ❌");window.location.href="index.html";}
+var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
+firebase.initializeApp(firebaseConfig);
+var db=firebase.database().ref('products');
 function render(){
-let list=document.getElementById('list');
+db.on('value',function(snap){
+let list=document.getElementById('list');let data=snap.val();
 list.innerHTML='<h2 style="text-align:center;color:#c00000;margin-top:20px">المنتجات الحالية</h2>';
-let products=getProducts();
-if(products.length==0){list.innerHTML+='<p style="text-align:center">مفيش منتجات لسه، ضيف اول منتج</p>';return;}
-products.forEach((p,i)=>{
-list.innerHTML+=`<div class="card">
-<img src="${p.img||p.image||''}">
-<h3>${p.name}</h3>
-<p>${p.price} جنيه</p>
-<button class="btn-del" onclick="delProduct(${i})">مسح المنتج 🗑️</button>
-</div>`;
+if(!data){list.innerHTML+='<p style="text-align:center">مفيش منتجات لسه</p>';return;}
+Object.keys(data).forEach(function(key){let p=data[key];
+list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p>${p.price} جنيه</p><button class="btn-del" onclick="delProduct('${key}')">مسح المنتج 🗑️</button></div>`;
+});
 });
 }
 function addProduct(){
-let name=document.getElementById('pName').value.trim();
-let price=document.getElementById('pPrice').value.trim();
-let img=document.getElementById('pImg').value.trim();
+let name=document.getElementById('pName').value.trim();let price=document.getElementById('pPrice').value.trim();let img=document.getElementById('pImg').value.trim();
 if(!name||!price||!img){alert('اكتب الاسم والسعر ورابط الصورة');return;}
-let products=getProducts();
-products.push({name:name,price:price,img:img});
-saveProducts(products);
-document.getElementById('pName').value='';
-document.getElementById('pPrice').value='';
-document.getElementById('pImg').value='';
-alert('اتحفظ ✅');
-render();
+db.push({name:name,price:price,img:img});
+document.getElementById('pName').value='';document.getElementById('pPrice').value='';document.getElementById('pImg').value='';alert('اتحفظ وظهر عند كل الناس ✅');
 }
-function delProduct(i){
-let products=getProducts();
-products.splice(i,1);
-saveProducts(products);
-render();
-}
+function delProduct(key){db.child(key).remove();}
 render();
 </script>
 </body>
