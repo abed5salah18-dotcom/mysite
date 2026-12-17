@@ -24,7 +24,6 @@ body{margin:0;font-family:Arial;background:#fff5f5}
 .badge{position:absolute;top:10px;left:10px;background:#FFD700;color:#c00000;padding:6px 10px;border-radius:20px;font-weight:bold;font-size:13px;z-index:2}
 .card button.order{background:#c00000;color:white;border:0;padding:11px 15px;border-radius:12px;font-weight:bold;width:90%;margin:5px;cursor:pointer}
 .card a{display:block;background:#25D366;color:white;padding:10px;margin:6px 10px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:13px;cursor:pointer}
-.card a.second{background:#075E54}
 .colors{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px}
 .colorBtn{background:white;color:#333;border:2px solid #ddd;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;cursor:pointer}
 .colorBtn.active{background:#c00000;color:white;border-color:#FFD700}
@@ -42,7 +41,7 @@ body{margin:0;font-family:Arial;background:#fff5f5}
 <div class="banner">🔥 عروض التخفيضات - خصومات لفترة محدودة 🔥</div>
 <div id="cats"></div>
 <div id="grid"><p style="text-align:center">جارى تحميل المنتجات...</p></div>
-<div class="footer"><b>Abood Gift</b><br><br>واتساب 1: 01509001114<br>واتساب 2: 01554223174</div>
+<div class="footer"><b>Abood Gift</b><br><br>للتواصل واتساب: 01509001114</div>
 <div id="orderBox"><div id="orderForm"><h2 style="text-align:center;color:#c00000">تأكيد الطلب 🎁</h2><img id="orderImg"><h3 id="orderTitle" style="text-align:center"></h3><p id="orderDesc" style="text-align:center;color:#555"></p><p id="orderColor" style="text-align:center;font-weight:bold"></p><p id="orderPrice" style="text-align:center;color:#c00000;font-weight:bold;font-size:18px"></p><p id="orderCode" style="text-align:center;color:#888;font-size:12px"></p><input id="cName" placeholder="اسمك"><input id="cPhone" placeholder="رقم موبايلك"><input id="cAddress" placeholder="عنوانك بالتفصيل"><textarea id="cNote" placeholder="اكتب كارت الهدية او اي ملاحظة"></textarea><button class="btn-send" onclick="sendOrder()">ابعت الأوردر على واتساب ✅</button><button class="btn-close" onclick="closeOrder()">الغاء</button></div></div>
 <script>
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
@@ -80,7 +79,7 @@ let thumbsHtml=gallery.length>1?'<div class="thumbs">'+gallery.map(u=>`<img src=
 let disc='';let priceHtml=`<p class="new">${p.price} جنيه</p>`;
 if(p.oldPrice&&Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;priceHtml=`<p><span class="old">${p.oldPrice} جنيه</span> <span class="new">${p.price} جنيه</span></p>`;}
 let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:13px;margin:5px">🎨 اختار اللون:</p><div class="colors">'+colors.map(c=>`<button class="colorBtn ${selectedColors[key]==c.name?'active':''}" onclick="chooseColor('${key}','${c.name}')">${c.name}</button>`).join('')+'</div>':'';
-grid.innerHTML+=`<div class="card">${disc}<img class="main" src="${mainImg}">${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب المنتج ده</button><a onclick="quickOrder('${key}','${code}','201509001114')">واتساب 1 - 01509001114</a><a class="second" onclick="quickOrder('${key}','${code}','201554223174')">واتساب 2 - 01554223174</a></div>`;
+grid.innerHTML+=`<div class="card">${disc}<img class="main" src="${mainImg}">${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب المنتج ده</button><a onclick="quickOrder('${key}','${code}')">💬 اطلب على واتساب - 01509001114</a></div>`;
 });
 }
 function chooseColor(key,name){
@@ -111,10 +110,10 @@ try{await ordersDb.push(order);}catch(e){}
 let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedCode}\nالمنتج: ${selected.name}\nالقسم: ${selected.category||'-'}\nاللون المختار: ${order.color||'-'}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\nصورة المنتج: ${order.img}\n\nالاسم: ${cName.value}\nالموبايل: ${cPhone.value}\nالعنوان: ${cAddress.value}\nملاحظة: ${cNote.value}`;
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');closeOrder();
 }
-function quickOrder(key,code,phone){
+function quickOrder(key,code){
 let p=products[key];
 let msg=`عايز اطلب من Abood Gift 🎁\n\nكود المنتج: ${code}\nالمنتج: ${p.name}\nالقسم: ${p.category||'-'}\nاللون المختار: ${selectedColors[key]||'-'}\nالوصف: ${p.desc||'-'}\nالسعر: ${p.price} جنيه\nصورة المنتج: ${selectedImgs[key]||p.img}`;
-window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');
 }
 </script>
 </body>
