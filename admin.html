@@ -6,8 +6,13 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <style>
 body{margin:0;font-family:Arial;background:#fff5f5;padding:15px}
-.header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:25px 10px;border-radius:20px}
-.header h1{margin:0;font-size:32px}
+.header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:20px 10px;border-radius:20px;position:relative}
+.header h1{margin:0;font-size:28px}
+#menuBtn{position:absolute;top:12px;right:12px;width:45px;height:45px;padding:0;background:white;color:#c00000;font-size:24px;border-radius:12px}
+#drawer{display:none;position:fixed;top:0;right:0;width:240px;height:100%;background:white;z-index:1000;box-shadow:-4px 0 20px rgba(0,0,0,.25);padding:20px 15px;box-sizing:border-box}
+#drawer h3{color:#c00000;text-align:center}
+#drawer button{background:#fff5f5;color:#c00000;border:2px solid #FFD700;text-align:right}
+#overlay{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.5);z-index:999}
 .box{background:white;padding:15px;border-radius:20px;margin-top:15px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
 input,textarea,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px;background:white}
 button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:6px}
@@ -21,21 +26,39 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .preview{width:100%;height:140px;object-fit:cover;border-radius:12px;display:none;margin:6px 0}
 .mini{width:70px;height:70px;object-fit:cover;border-radius:10px;display:none}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs img{width:70px;height:70px;object-fit:cover;border-radius:10px}
-.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding:0 10px 10px;margin-top:15px}
-.card img{width:calc(100% + 20px);margin:0 -10px;height:180px;object-fit:cover}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:15px}
+.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px}
+.card img{width:100%;height:110px;object-fit:cover}
+.card h3{font-size:15px;margin:8px 4px 2px}
+.card button{width:90%;padding:9px;font-size:13px}
 .order{background:white;border-radius:15px;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #25D366;padding:15px;margin-top:15px;text-align:right}
 .order img{width:100%;height:160px;object-fit:cover;border-radius:12px}
 .order p{margin:6px 0}.order a{color:#075E54;font-weight:bold}
-.desc{color:#555;font-size:14px;word-break:break-all}.new{color:#c00000;font-weight:bold}
+.desc{color:#555;font-size:12px;word-break:break-all;margin:2px}.new{color:#c00000;font-weight:bold;margin:4px}
 a.view{display:block;text-align:center;background:#25D366;color:white;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:15px}
 label{font-weight:bold;font-size:14px}
 #adminArea{display:none}
+.section{display:none}
 </style>
 </head>
 <body>
-<div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
+<div class="header"><button id="menuBtn" onclick="openMenu()">☰</button><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
+
+<div id="overlay" onclick="closeMenu()"></div>
+<div id="drawer">
+<h3>القايمة</h3>
+<button onclick="showSection('ordersSection')">📦 الأوردرات <span id="ordersCount"></span></button>
+<button onclick="showSection('productsSection')">🛍️ المنتجات</button>
+<button onclick="showSection('addSection')">➕ إضافة منتج</button>
+<a class="view" href="index.html">👀 شوف المتجر</a>
+<button onclick="closeMenu()">❌ اقفل القايمة</button>
+</div>
+
 <div class="box" id="loginBox"><h2 style="text-align:center;color:#c00000">🔒 دخول الادمن</h2><input id="passInput" type="password" placeholder="اكتب الباسورد"><button class="btn-add" onclick="login()">دخول ✅</button><p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p></div>
+
 <div id="adminArea">
+
+<div id="addSection" class="section">
 <div class="box">
 <h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
@@ -63,12 +86,29 @@ label{font-weight:bold;font-size:14px}
 <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()">الغاء التعديل ❌</button>
 <p id="status" style="text-align:center;font-weight:bold;color:#c00000"></p>
 </div>
-<a class="view" href="index.html">👀 شوف المتجر</a>
-<div id="ordersList"></div>
+</div>
+
+<div id="ordersSection" class="section"><div id="ordersList"></div></div>
+
+<div id="productsSection" class="section">
+<h2 style="text-align:center;color:#c00000">🛍️ المنتجات الحالية</h2>
 <div id="list"></div>
 </div>
+
+</div>
+
 <script>
-function login(){if(passInput.value.trim()==="abood123"){loginBox.style.display='none';adminArea.style.display='block';}else loginMsg.innerText='الباسورد غلط';}
+function openMenu(){drawer.style.display='block';overlay.style.display='block';}
+function closeMenu(){drawer.style.display='none';overlay.style.display='none';}
+function showSection(id){
+document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+document.getElementById(id).style.display='block';
+closeMenu();scrollTo({top:0});
+}
+function login(){
+if(passInput.value.trim()==="abood123"){loginBox.style.display='none';adminArea.style.display='block';showSection('addSection');}
+else loginMsg.innerText='الباسورد غلط';
+}
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
@@ -76,10 +116,10 @@ var ordersDb=firebase.database().ref('orders');
 let products={},editingKey=null,oldGallery='';
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 
-// عرض الأوردرات
 ordersDb.on('value',snap=>{
 let data=snap.val()||{};
 let keys=Object.keys(data).reverse();
+ordersCount.innerText=keys.length?'('+keys.length+')':'';
 ordersList.innerHTML='<h2 style="text-align:center;color:#075E54;margin-top:25px">📦 الأوردرات ('+keys.length+')</h2>';
 if(!keys.length){ordersList.innerHTML+='<p style="text-align:center">لسه مفيش أوردرات</p>';return;}
 keys.forEach(key=>{let o=data[key];
@@ -116,9 +156,9 @@ if(!j.secure_url)throw new Error(j.error?j.error.message:'الرفع فشل');
 return j.secure_url;
 }
 db.on('value',snap=>{
-products=snap.val()||{};list.innerHTML='<h2 style="text-align:center;color:#c00000">المنتجات الحالية</h2>';
+products=snap.val()||{};list.innerHTML='';
 Object.keys(products).forEach(key=>{let p=products[key];
-list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="desc">${p.desc||''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
+list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
 });
 async function saveProduct(){
 try{
@@ -142,7 +182,7 @@ let category=pCategory.value=='__custom'?customCat.value.trim():pCategory.value;
 let data={name:pName.value.trim(),category:category,price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:mainImg,gallery:gallery,desc:pDesc.value.trim(),colors:colorParts.join(', ')};
 if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر واختار صورة');return;}
 if(editingKey)await db.child(editingKey).update(data);else await db.push(data);
-alert('اتحفظ ✅');cancelEdit();
+alert('اتحفظ ✅');cancelEdit();showSection('productsSection');
 }catch(e){alert('حصلت مشكلة في الرفع: '+e.message);}
 saveBtn.disabled=false;status.innerText='';
 }
@@ -158,7 +198,8 @@ galleryPreview.innerHTML=oldGallery?oldGallery.split(',').map(u=>`<img src="${u}
 colorsBox.innerHTML='';
 if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),(a[1]||'').trim(),a[2]=='hidden');});
 if(!colorsBox.children.length)addColorRow();
-formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';scrollTo({top:0,behavior:'smooth'});
+formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';
+showSection('addSection');
 }
 function cancelEdit(){
 editingKey=null;oldGallery='';
