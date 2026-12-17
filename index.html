@@ -93,7 +93,8 @@ var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"a
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
-let products={},selected=null,selectedCode='',selectedColors={},selectedImgs={},selectedFinished={},currentCat='الكل';
+var catsDb=firebase.database().ref('categories');
+let products={},categories={},selected=null,selectedCode='',selectedColors={},selectedImgs={},selectedFinished={},currentCat='الكل';
 let cart=JSON.parse(localStorage.getItem('aboodCart')||'[]');
 let lbImages=[],lbIndex=0,lbTitle='';
 function parseGallery(p){
@@ -134,8 +135,10 @@ if(e.key=='ArrowLeft')moveLightbox(1);
 if(e.key=='ArrowRight')moveLightbox(-1);
 });
 db.on('value',snap=>{products=snap.val()||{};renderCats();render();updateCartBtn();});
+catsDb.on('value',snap=>{categories=snap.val()||{};renderCats();});
 function renderCats(){
 let cats=['الكل'];
+Object.values(categories).forEach(c=>{if(c&&!cats.includes(c))cats.push(c);});
 Object.values(products).forEach(p=>{if(p.category&&!cats.includes(p.category))cats.push(p.category);});
 document.getElementById('cats').innerHTML=cats.map(c=>`<button class="catBtn ${c==currentCat?'active':''}" onclick="currentCat='${c}';renderCats();render()">${c}</button>`).join('');
 }
@@ -143,7 +146,7 @@ function chooseThumb(key,url,finished){selectedImgs[key]=url;selectedFinished[ke
 function render(){
 let grid=document.getElementById('grid');
 let keys=Object.keys(products).filter(k=>currentCat=='الكل'||products[k].category==currentCat);
-if(!keys.length){grid.innerHTML='<p style="text-align:center">مفيش منتجات في القسم ده لسه</p>';return;}
+if(!keys.length){grid.innerHTML='<p style="text-align:center;grid-column:1/-1">مفيش منتجات في القسم ده لسه</p>';return;}
 grid.innerHTML='';
 keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
