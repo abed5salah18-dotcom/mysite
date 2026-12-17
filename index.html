@@ -115,7 +115,9 @@ let products={},categories={},boxFee=50,selected=null,selectedCode='',selectedCo
 let cart=JSON.parse(localStorage.getItem('aboodCart')||'[]');
 let boxCart={};
 let lbImages=[],lbIndex=0,lbTitle='';
-settingsDb.on('value',snap=>{let s=snap.val()||{};boxFee=s.boxFee!==undefined?Number(s.boxFee):50;if(boxBuilder.style.display=='block')renderBoxBuilder();});
+function feeIsNumber(){return String(boxFee).trim()!==''&&!isNaN(Number(boxFee));}
+function feeLabel(){return feeIsNumber()?boxFee+' جنيه':boxFee;}
+settingsDb.on('value',snap=>{let s=snap.val()||{};boxFee=s.boxFee!==undefined?s.boxFee:50;if(boxBuilder.style.display=='block')renderBoxBuilder();});
 function parseGallery(p){
 if(!p.gallery)return[];
 return p.gallery.split(',').filter(Boolean).map(s=>{let a=s.trim().split('|');return{url:a[0],finished:a[1]=='finished'};});
@@ -176,8 +178,7 @@ if(!keys.length){grid.innerHTML='<p style="text-align:center;grid-column:1/-1">�
 grid.innerHTML='';
 keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
-let colors=parseColors(p);
-let stock=productStock(p);
+let colors=parseColors(p);let stock=productStock(p);
 if(colors.length&&!colors.find(c=>c.name==selectedColors[key])){
 let first=colors.find(c=>!c.finished)||colors[0];
 selectedColors[key]=first.name;selectedImgs[key]=first.img||p.img;selectedFinished[key]=first.finished||stock===0;
@@ -269,9 +270,13 @@ let qty=boxCart[v.id]?boxCart[v.id].qty:0;
 return `<div class="cartItem"><img src="${v.img}"><div class="info"><p><b>${v.name}</b> (${v.code})</p><p>🎨 اللون: ${v.color||'-'} ${v.finished?'🚫 سيتوفر قريبا':''}</p><p>💰 ${v.price} جنيه</p><p class="stockTxt">${stockLabel(v.stock)}</p></div><div class="qty"><button ${v.finished?'disabled style="background:#ccc"':''} onclick="changeBoxQty('${v.id}',1)">+</button><b>${qty}</b><button onclick="changeBoxQty('${v.id}',-1)">-</button></div></div>`;
 }).join('');
 let itemsTotal=Object.values(boxCart).reduce((s,i)=>s+i.price*i.qty,0);
-boxPrice.innerHTML=itemsTotal
-?`<p>سعر الحاجات اللي اخترتها: <b>${itemsTotal} جنيه</b></p><p>🎁 قيمة التغليف: <b>${boxFee} جنيه</b></p><p class="total">المجموع النهائي: ${itemsTotal+boxFee} جنيه</p>`
-:`<p>اختار الحاجات اللي عايزها في البوكس</p><p>🎁 قيمة التغليف: <b>${boxFee} جنيه</b> هتتزود على المجموع</p>`;
+if(itemsTotal&&feeIsNumber()){
+boxPrice.innerHTML=`<p>سعر الحاجات اللي اخترتها: <b>${itemsTotal} جنيه</b></p><p>🎁 قيمة التغليف: <b>${feeLabel()}</b></p><p class="total">المجموع النهائي: ${itemsTotal+Number(boxFee)} جنيه</p>`;
+}else if(itemsTotal){
+boxPrice.innerHTML=`<p>سعر الحاجات اللي اخترتها: <b>${itemsTotal} جنيه</b></p><p>🎁 قيمة التغليف: <b>${feeLabel()}</b></p><p class="total">المجموع: ${itemsTotal} جنيه + التغليف ${feeLabel()}</p>`;
+}else{
+boxPrice.innerHTML=`<p>اختار الحاجات اللي عايزها في البوكس</p><p>🎁 قيمة التغليف: <b>${feeLabel()}</b></p>`;
+}
 }
 function changeBoxQty(id,d){
 let v=boxVariants().find(x=>x.id==id);if(!v||v.finished)return;
@@ -287,11 +292,12 @@ let items=Object.values(boxCart);
 if(!items.length){alert('اختار حاجة واحدة على الأقل للبوكس 🎁');return;}
 if(!bName.value||!bPhone.value||!bAddress.value){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
 let itemsTotal=items.reduce((s,i)=>s+i.price*i.qty,0);
-let total=itemsTotal+boxFee;
+let total=feeIsNumber()?itemsTotal+Number(boxFee):itemsTotal;
+let totalText=feeIsNumber()?total+' جنيه':itemsTotal+' جنيه + التغليف '+feeLabel();
 let lines=items.map((i,n)=>`${n+1}) ${i.name} (${i.code}) - اللون: ${i.color||'-'} - الكمية: ${i.qty} - ${i.price*i.qty} جنيه\nصورة: ${i.img}`).join('\n\n');
 let order={product:'بوكس خاص: '+items.map(i=>i.name+' ×'+i.qty).join(' + '),code:items.map(i=>i.code).join(', '),category:'بوكس خاص 🎁',color:items.map(i=>i.color||'-').join(', '),itemsTotal:itemsTotal,boxFee:boxFee,price:total,img:items[0].img,items:items,name:bName.value,phone:bPhone.value,address:bAddress.value,note:bNote.value,date:new Date().toLocaleString('ar-EG')};
 try{await ordersDb.push(order);await decreaseStock(items);}catch(e){}
-let msg=`🎁 العميل عمل البوكس بتاعه من Abood Gift\n\n${lines}\n\nسعر الحاجات: ${itemsTotal} جنيه\n🎁 قيمة التغليف: ${boxFee} جنيه\n💰 المجموع النهائي: ${total} جنيه\n\nالاسم: ${bName.value}\nالموبايل: ${bPhone.value}\nالعنوان: ${bAddress.value}\nملاحظة البوكس: ${bNote.value}`;
+let msg=`🎁 العميل عمل البوكس بتاعه من Abood Gift\n\n${lines}\n\nسعر الحاجات: ${itemsTotal} جنيه\n🎁 قيمة التغليف: ${feeLabel()}\n💰 المجموع النهائي: ${totalText}\n\nالاسم: ${bName.value}\nالموبايل: ${bPhone.value}\nالعنوان: ${bAddress.value}\nملاحظة البوكس: ${bNote.value}`;
 boxCart={};boxBuilder.style.display='none';
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');
 }
