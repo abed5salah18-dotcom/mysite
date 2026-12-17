@@ -48,6 +48,7 @@ body{margin:0;font-family:Arial;background:#fff5f5}
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
+var ordersDb=firebase.database().ref('orders');
 let products={},selected=null,selectedCode='',selectedColors={},selectedImgs={},currentCat='الكل';
 function parseColors(p){
 if(!p.colors)return[];
@@ -97,9 +98,17 @@ orderPrice.innerText=selected.price+' جنيه';orderCode.innerText='كود ال
 orderBox.style.display='block';
 }
 function closeOrder(){orderBox.style.display='none';}
-function sendOrder(){
+async function sendOrder(){
 if(!cName.value||!cPhone.value||!cAddress.value){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
-let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedCode}\nالمنتج: ${selected.name}\nالقسم: ${selected.category||'-'}\nاللون المختار: ${selectedColors[selected._key]||'-'}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\nصورة المنتج: ${selectedImgs[selected._key]||selected.img}\n\nالاسم: ${cName.value}\nالموبايل: ${cPhone.value}\nالعنوان: ${cAddress.value}\nملاحظة: ${cNote.value}`;
+let order={
+product:selected.name,code:selectedCode,category:selected.category||'',
+color:selectedColors[selected._key]||'',price:selected.price,
+img:selectedImgs[selected._key]||selected.img,
+name:cName.value,phone:cPhone.value,address:cAddress.value,note:cNote.value,
+date:new Date().toLocaleString('ar-EG')
+};
+try{await ordersDb.push(order);}catch(e){}
+let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedCode}\nالمنتج: ${selected.name}\nالقسم: ${selected.category||'-'}\nاللون المختار: ${order.color||'-'}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\nصورة المنتج: ${order.img}\n\nالاسم: ${cName.value}\nالموبايل: ${cPhone.value}\nالعنوان: ${cAddress.value}\nملاحظة: ${cNote.value}`;
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');closeOrder();
 }
 function quickOrder(key,code,phone){
