@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم</title>
+<style>
+body{font-family:Tahoma;text-align:center;background:#f0f0f0;padding:20px}
+input{width:90%;max-width:400px;padding:12px;margin:5px;border-radius:10px;border:1px solid #ccc}
+button{padding:12px 25px;border:none;border-radius:50px;background:#e91e63;color:white;font-size:16px;cursor:pointer}
+.card{background:white;padding:10px;margin:10px auto;max-width:400px;border-radius:15px}
+.card img{width:100px;height:100px;object-fit:cover;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="login">
+<h2>🔒 لوحة تحكم عبود</h2>
+<input type="password" id="pass" placeholder="اكتب الباسورد">
+<br><button onclick="check()">دخول</button>
+</div>
+
+<div id="panel" style="display:none">
+<h2>أهلا يا عبود ❤️</h2>
+<input id="name" placeholder="اسم المنتج">
+<input id="price" placeholder="السعر" type="number">
+<input id="img" placeholder="لينك الصورة">
+<br><button onclick="add()">+ اضف منتج</button>
+<h3>المنتجات الحالية</h3>
+<div id="list"></div>
+<br><a href="index.html">شوف الموقع</a>
+</div>
+
+<script>
+function check(){
+ if(document.getElementById('pass').value=="abed@2002"){
+  document.getElementById('login').style.display='none';
+  document.getElementById('panel').style.display='block';
+  show();
+ } else { alert('الباسورد غلط'); }
+}
+function getP(){ return JSON.parse(localStorage.getItem('myProducts') || '[]'); }
+function show(){
+ let list=document.getElementById('list'); list.innerHTML='';
+ getP().forEach((p,i)=>{
+  list.innerHTML+=`<div class="card"><img src="${p.img}"><br><b>${p.name}</b> - ${p.price} ج<br><button onclick="del(${i})" style="background:red">حذف</button></div>`;
+ });
+}
+function add(){
+ let p=getP();
+ p.push({name:document.getElementById('name').value, price:document.getElementById('price').value, img:document.getElementById('img').value});
+ localStorage.setItem('myProducts', JSON.stringify(p));
+ alert('تمت الإضافة ✅'); show();
+}
+function del(i){
+ let p=getP(); p.splice(i,1);
+ localStorage.setItem('myProducts', JSON.stringify(p)); show();
+}
+</script>
+</body>
+</html>
