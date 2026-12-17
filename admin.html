@@ -15,16 +15,25 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .btn-color{background:#eee;color:#c00000}.btn-cancel{background:#333;color:white;display:none}
 .colorRow{display:grid;grid-template-columns:110px 1fr 45px;gap:6px;align-items:start}
 .colorRow button{padding:12px 0;background:#ff4757;color:white}
-.customColor{display:none}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding:0 10px 10px;margin-top:15px}
 .card img{width:calc(100% + 20px);margin:0 -10px;height:180px;object-fit:cover}
 .desc{color:#555;font-size:14px;word-break:break-all}.new{color:#c00000;font-weight:bold;font-size:18px}
 a.view{display:block;text-align:center;background:#25D366;color:white;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:15px}
 label{font-weight:bold;font-size:14px}
+#adminArea{display:none}
 </style>
 </head>
 <body>
 <div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
+
+<div class="box" id="loginBox">
+<h2 style="text-align:center;color:#c00000">🔒 دخول الادمن</h2>
+<input id="passInput" type="password" placeholder="اكتب الباسورد">
+<button class="btn-add" onclick="login()">دخول ✅</button>
+<p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p>
+</div>
+
+<div id="adminArea">
 <div class="box">
 <h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
@@ -40,9 +49,18 @@ label{font-weight:bold;font-size:14px}
 </div>
 <a class="view" href="index.html">👀 شوف المتجر</a>
 <div id="list"></div>
+</div>
+
 <script>
-let pass=prompt("اكتب باسورد الادمن 🔒");
-if(pass!=="abood123"){alert("الباسورد غلط ❌");location.href="index.html";}
+function login(){
+if(passInput.value.trim()==="abood123"){
+loginBox.style.display='none';adminArea.style.display='block';
+}else{
+loginMsg.innerText='الباسورد غلط، اكتبه كده: abood123';
+}
+}
+passInput.addEventListener('keydown',e=>{if(e.key=='Enter')login();});
+
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
@@ -52,17 +70,7 @@ const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر',
 function addColorRow(name='',img=''){
 let isCustom=name && !COLORS.includes(name);
 let div=document.createElement('div');div.className='colorRow';
-div.innerHTML=`
-<div>
-<select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'">
-<option value="">اختار اللون</option>
-${COLORS.map(c=>`<option value="${c}" ${c==name?'selected':''}>${c}</option>`).join('')}
-<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option>
-</select>
-<input class="customColor" placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}">
-</div>
-<input class="cImg" placeholder="لينك صورة اللون" value="${img}">
-<button onclick="this.parentElement.remove()">🗑️</button>`;
+div.innerHTML=`<div><select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'"><option value="">اختار اللون</option>${COLORS.map(c=>`<option value="${c}" ${c==name?'selected':''}>${c}</option>`).join('')}<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option></select><input placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}"></div><input class="cImg" placeholder="لينك صورة اللون" value="${img}"><button onclick="this.parentElement.remove()">🗑️</button>`;
 colorsBox.appendChild(div);
 }
 addColorRow();
@@ -77,14 +85,13 @@ list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p clas
 function saveProduct(){
 let colors=[...document.querySelectorAll('.colorRow')].map(r=>{
 let sel=r.querySelector('.cSelect').value;
-let n=sel=='__custom'?r.querySelector('.customColor').value.trim():sel;
+let n=sel=='__custom'?r.querySelectorAll('input')[0].value.trim():sel;
 let i=r.querySelector('.cImg').value.trim();
 return n?(i?n+'|'+i:n):'';
 }).filter(Boolean).join(', ');
 let data={name:pName.value.trim(),price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:pImg.value.trim(),desc:pDesc.value.trim(),colors};
-if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر والصورة الرئيسية');return;}
-if(editingKey){db.child(editingKey).update(data);alert('اتعدل ✅');}
-else{db.push(data);alert('اتحفظ ✅');}
+if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر والصورة');return;}
+if(editingKey){db.child(editingKey).update(data);alert('اتعدل ✅');}else{db.push(data);alert('اتحفظ ✅');}
 cancelEdit();
 }
 function editProduct(key){
