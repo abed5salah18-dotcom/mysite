@@ -15,10 +15,11 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .btn-color{background:#eee;color:#c00000}.btn-cancel{background:#333;color:white;display:none}
 .colorRow{display:grid;grid-template-columns:100px 1fr 45px;gap:6px;align-items:start;background:#fff5f5;padding:8px;border-radius:12px;margin:6px 0}
 .colorRow button{padding:12px 0;background:#ff4757;color:white}
+.hideLabel{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:bold;color:#c00000;background:#ffe5e5;padding:8px;border-radius:10px;margin-top:4px}
+.hideLabel input{width:auto;margin:0}
 .preview{width:100%;height:140px;object-fit:cover;border-radius:12px;display:none;margin:6px 0}
 .mini{width:70px;height:70px;object-fit:cover;border-radius:10px;display:none}
-.thumbs{display:flex;gap:6px;flex-wrap:wrap}
-.thumbs img{width:70px;height:70px;object-fit:cover;border-radius:10px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs img{width:70px;height:70px;object-fit:cover;border-radius:10px}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding:0 10px 10px;margin-top:15px}
 .card img{width:calc(100% + 20px);margin:0 -10px;height:180px;object-fit:cover}
 .desc{color:#555;font-size:14px;word-break:break-all}.new{color:#c00000;font-weight:bold}
@@ -69,13 +70,11 @@ var db=firebase.database().ref('products');
 let products={},editingKey=null,oldGallery='';
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 function previewMain(input){if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';}}
-function previewGallery(input){
-galleryPreview.innerHTML=[...input.files].map(f=>`<img src="${URL.createObjectURL(f)}">`).join('');
-}
-function addColorRow(name='',img=''){
+function previewGallery(input){galleryPreview.innerHTML=[...input.files].map(f=>`<img src="${URL.createObjectURL(f)}">`).join('');}
+function addColorRow(name='',img='',hidden=false){
 let isCustom=name&&!COLORS.includes(name);
 let div=document.createElement('div');div.className='colorRow';
-div.innerHTML=`<div><select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'"><option value="">اللون</option>${COLORS.map(c=>`<option ${c==name?'selected':''}>${c}</option>`).join('')}<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option></select><input class="customColor" placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}"></div>
+div.innerHTML=`<div><select class="cSelect" onchange="this.nextElementSibling.style.display=this.value=='__custom'?'block':'none'"><option value="">اللون</option>${COLORS.map(c=>`<option ${c==name?'selected':''}>${c}</option>`).join('')}<option value="__custom" ${isCustom?'selected':''}>لون تاني...</option></select><input class="customColor" placeholder="اكتب اللون" value="${isCustom?name:''}" style="display:${isCustom?'block':'none'}"><label class="hideLabel"><input type="checkbox" class="cHidden" ${hidden?'checked':''}> 🚫 اللون خلص</label></div>
 <div><input class="cFile" type="file" accept="image/*" onchange="let i=this.nextElementSibling;if(this.files[0]){i.src=URL.createObjectURL(this.files[0]);i.style.display='block'}"><img class="mini" src="${img}" style="display:${img?'block':'none'}"><input class="cImg" placeholder="او لينك صورة" value="${img}"></div>
 <button onclick="this.parentElement.remove()">🗑️</button>`;
 colorsBox.appendChild(div);
@@ -99,11 +98,7 @@ saveBtn.disabled=true;status.innerText='⏳ جاري رفع الصور... است
 let mainImg=pImg.value.trim();
 if(pFile.files[0])mainImg=await uploadFile(pFile.files[0]);
 let gallery=oldGallery;
-if(pGallery.files.length){
-let urls=[];
-for(let f of pGallery.files)urls.push(await uploadFile(f));
-gallery=urls.join(',');
-}
+if(pGallery.files.length){let urls=[];for(let f of pGallery.files)urls.push(await uploadFile(f));gallery=urls.join(',');}
 let colorParts=[];
 for(let r of document.querySelectorAll('.colorRow')){
 let sel=r.querySelector('.cSelect').value;
@@ -112,7 +107,8 @@ if(!n)continue;
 let img=r.querySelector('.cImg').value.trim();
 let f=r.querySelector('.cFile').files[0];
 if(f)img=await uploadFile(f);
-colorParts.push(img?n+'|'+img:n);
+let hidden=r.querySelector('.cHidden').checked;
+colorParts.push(n+'|'+img+(hidden?'|hidden':''));
 }
 let category=pCategory.value=='__custom'?customCat.value.trim():pCategory.value;
 let data={name:pName.value.trim(),category:category,price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:mainImg,gallery:gallery,desc:pDesc.value.trim(),colors:colorParts.join(', ')};
@@ -132,7 +128,7 @@ else pCategory.value='';
 mainPreview.src=p.img;mainPreview.style.display='block';pFile.value='';pGallery.value='';
 galleryPreview.innerHTML=oldGallery?oldGallery.split(',').map(u=>`<img src="${u}">`).join(''):'';
 colorsBox.innerHTML='';
-if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),a.slice(1).join('|').trim());});
+if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),(a[1]||'').trim(),a[2]=='hidden');});
 if(!colorsBox.children.length)addColorRow();
 formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';scrollTo({top:0,behavior:'smooth'});
 }
