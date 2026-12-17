@@ -43,6 +43,11 @@ small{color:#666;display:block;text-align:center;margin-top:8px}
 <div id="list"></div>
 
 <script>
+let pass = prompt("اكتب باسورد الادمن 🔒");
+if(pass !== "abood123"){
+alert("الباسورد غلط ❌");
+window.location.href = "index.html";
+}
 function getProducts(){return JSON.parse(localStorage.getItem('products')||'[]');}
 function saveProducts(arr){localStorage.setItem('products',JSON.stringify(arr));}
 function render(){
