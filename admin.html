@@ -12,20 +12,26 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding:15px}
 input,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px}
 button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer}
 .btn-add{background:#c00000;color:white}.btn-del{background:#ff4757;color:white;margin-top:8px}
-.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px;margin-top:15px}
+.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px;margin-top:15px;position:relative}
 .card img{width:100%;height:180px;object-fit:cover}
 .card .desc{color:#555;font-size:14px;padding:0 10px}
+.badge{position:absolute;top:10px;left:10px;background:#FFD700;color:#c00000;padding:6px 10px;border-radius:20px;font-weight:bold;font-size:13px}
+.old{color:#999;text-decoration:line-through;font-size:14px}
+.new{color:#c00000;font-weight:bold;font-size:18px}
 a.view{display:block;text-align:center;background:#25D366;color:white;padding:12px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:15px}
+label{font-weight:bold;font-size:14px}
 </style>
 </head>
 <body>
 <div class="header"><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر - Admin</p></div>
 <div class="box"><h2 style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
-<input id="pPrice" type="number" placeholder="السعر">
+<label>السعر قبل الخصم (السعر القديم)</label><input id="pOldPrice" type="number" placeholder="مثال: 500">
+<label>السعر بعد الخصم (السعر الحالي)</label><input id="pPrice" type="number" placeholder="مثال: 350">
 <input id="pImg" placeholder="رابط الصورة المباشر">
 <textarea id="pDesc" placeholder="وصف المنتج - مثال: دبدوب كبير لون احمر مقاس 80 سم"></textarea>
-<button class="btn-add" onclick="addProduct()">حفظ المنتج ✅</button></div>
+<button class="btn-add" onclick="addProduct()">حفظ المنتج ✅</button>
+<p style="text-align:center;color:#888;font-size:13px">لو مفيش خصم، سيب السعر قبل الخصم فاضي أو حط نفس السعر</p></div>
 <a class="view" href="index.html">👀 شوف المتجر</a><div id="list"></div>
 <script>
 let pass=prompt("اكتب باسورد الادمن 🔒");
@@ -39,15 +45,17 @@ let list=document.getElementById('list');let data=snap.val();
 list.innerHTML='<h2 style="text-align:center;color:#c00000;margin-top:20px">المنتجات الحالية</h2>';
 if(!data){list.innerHTML+='<p style="text-align:center">مفيش منتجات لسه</p>';return;}
 Object.keys(data).forEach(function(key){let p=data[key];
-list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p>${p.price} جنيه</p><p class="desc">${p.desc||''}</p><button class="btn-del" onclick="delProduct('${key}')">مسح المنتج 🗑️</button></div>`;
+let disc='';
+if(p.oldPrice && Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;}
+list.innerHTML+=`<div class="card">${disc}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.desc||''}</p>${p.oldPrice&&Number(p.oldPrice)>Number(p.price)?`<span class="old">${p.oldPrice} جنيه</span><br><span class="new">${p.price} جنيه</span>`:`<span class="new">${p.price} جنيه</span>`}<button class="btn-del" onclick="delProduct('${key}')">مسح المنتج 🗑️</button></div>`;
 });
 });
 }
 function addProduct(){
-let name=document.getElementById('pName').value.trim();let price=document.getElementById('pPrice').value.trim();let img=document.getElementById('pImg').value.trim();let desc=document.getElementById('pDesc').value.trim();
+let name=document.getElementById('pName').value.trim();let price=document.getElementById('pPrice').value.trim();let oldPrice=document.getElementById('pOldPrice').value.trim();let img=document.getElementById('pImg').value.trim();let desc=document.getElementById('pDesc').value.trim();
 if(!name||!price||!img){alert('اكتب الاسم والسعر ورابط الصورة');return;}
-db.push({name:name,price:price,img:img,desc:desc});
-document.getElementById('pName').value='';document.getElementById('pPrice').value='';document.getElementById('pImg').value='';document.getElementById('pDesc').value='';alert('اتحفظ وظهر عند كل الناس ✅');
+db.push({name:name,price:price,oldPrice:oldPrice||price,img:img,desc:desc});
+document.getElementById('pName').value='';document.getElementById('pPrice').value='';document.getElementById('pOldPrice').value='';document.getElementById('pImg').value='';document.getElementById('pDesc').value='';alert('اتحفظ وظهر عند كل الناس ✅');
 }
 function delProduct(key){db.child(key).remove();}
 render();
