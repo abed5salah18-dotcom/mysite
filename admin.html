@@ -17,6 +17,8 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .colorRow button{padding:12px 0;background:#ff4757;color:white}
 .preview{width:100%;height:140px;object-fit:cover;border-radius:12px;display:none;margin:6px 0}
 .mini{width:70px;height:70px;object-fit:cover;border-radius:10px;display:none}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs img{width:70px;height:70px;object-fit:cover;border-radius:10px}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding:0 10px 10px;margin-top:15px}
 .card img{width:calc(100% + 20px);margin:0 -10px;height:180px;object-fit:cover}
 .desc{color:#555;font-size:14px;word-break:break-all}.new{color:#c00000;font-weight:bold}
@@ -32,14 +34,24 @@ label{font-weight:bold;font-size:14px}
 <div class="box">
 <h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
+<label>📂 القسم</label>
+<select id="pCategory" onchange="customCat.style.display=this.value=='__custom'?'block':'none'">
+<option value="">اختار القسم</option>
+<option>فوانيس</option><option>دبدوب</option><option>سجادة</option><option>طقم صلاة</option><option>ورد</option><option>بوكسات</option><option>هدايا</option><option>رمضان</option>
+<option value="__custom">قسم تاني...</option>
+</select>
+<input id="customCat" placeholder="اكتب اسم القسم" style="display:none">
 <label>السعر قبل الخصم</label><input id="pOldPrice" type="number">
 <label>السعر بعد الخصم</label><input id="pPrice" type="number">
 <label>📸 الصورة الرئيسية من جهازك</label>
 <input id="pFile" type="file" accept="image/*" onchange="previewMain(this)">
 <img id="mainPreview" class="preview">
 <input id="pImg" placeholder="او حط لينك صورة لو عايز">
+<label>🖼️ صور إضافية للمنتج (اختار كذا صورة مرة واحدة)</label>
+<input id="pGallery" type="file" accept="image/*" multiple onchange="previewGallery(this)">
+<div id="galleryPreview" class="thumbs"></div>
 <textarea id="pDesc" placeholder="وصف المنتج"></textarea>
-<label>🎨 الألوان وصورة كل لون من جهازك</label>
+<label>🎨 الألوان وصورة كل لون (لو مفيش ألوان سيبها فاضية)</label>
 <div id="colorsBox"></div>
 <button class="btn-color" onclick="addColorRow()">➕ اضافة لون تاني</button>
 <button class="btn-add" id="saveBtn" onclick="saveProduct()">حفظ المنتج ✅</button>
@@ -54,9 +66,12 @@ function login(){if(passInput.value.trim()==="abood123"){loginBox.style.display=
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
-let products={},editingKey=null;
+let products={},editingKey=null,oldGallery='';
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 function previewMain(input){if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';}}
+function previewGallery(input){
+galleryPreview.innerHTML=[...input.files].map(f=>`<img src="${URL.createObjectURL(f)}">`).join('');
+}
 function addColorRow(name='',img=''){
 let isCustom=name&&!COLORS.includes(name);
 let div=document.createElement('div');div.className='colorRow';
@@ -67,9 +82,7 @@ colorsBox.appendChild(div);
 }
 addColorRow();
 async function uploadFile(file){
-let fd=new FormData();
-fd.append('file',file);
-fd.append('upload_preset','store-upload');
+let fd=new FormData();fd.append('file',file);fd.append('upload_preset','store-upload');
 let r=await fetch('https://api.cloudinary.com/v1_1/y4ierouo/image/upload',{method:'POST',body:fd});
 let j=await r.json();
 if(!j.secure_url)throw new Error(j.error?j.error.message:'الرفع فشل');
@@ -78,13 +91,19 @@ return j.secure_url;
 db.on('value',snap=>{
 products=snap.val()||{};list.innerHTML='<h2 style="text-align:center;color:#c00000">المنتجات الحالية</h2>';
 Object.keys(products).forEach(key=>{let p=products[key];
-list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
+list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="desc">${p.desc||''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
 });
 async function saveProduct(){
 try{
 saveBtn.disabled=true;status.innerText='⏳ جاري رفع الصور... استنى شوية';
 let mainImg=pImg.value.trim();
 if(pFile.files[0])mainImg=await uploadFile(pFile.files[0]);
+let gallery=oldGallery;
+if(pGallery.files.length){
+let urls=[];
+for(let f of pGallery.files)urls.push(await uploadFile(f));
+gallery=urls.join(',');
+}
 let colorParts=[];
 for(let r of document.querySelectorAll('.colorRow')){
 let sel=r.querySelector('.cSelect').value;
@@ -95,7 +114,8 @@ let f=r.querySelector('.cFile').files[0];
 if(f)img=await uploadFile(f);
 colorParts.push(img?n+'|'+img:n);
 }
-let data={name:pName.value.trim(),price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:mainImg,desc:pDesc.value.trim(),colors:colorParts.join(', ')};
+let category=pCategory.value=='__custom'?customCat.value.trim():pCategory.value;
+let data={name:pName.value.trim(),category:category,price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:mainImg,gallery:gallery,desc:pDesc.value.trim(),colors:colorParts.join(', ')};
 if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر واختار صورة');return;}
 if(editingKey)await db.child(editingKey).update(data);else await db.push(data);
 alert('اتحفظ ✅');cancelEdit();
@@ -103,17 +123,25 @@ alert('اتحفظ ✅');cancelEdit();
 saveBtn.disabled=false;status.innerText='';
 }
 function editProduct(key){
-let p=products[key];editingKey=key;
+let p=products[key];editingKey=key;oldGallery=p.gallery||'';
 pName.value=p.name||'';pPrice.value=p.price||'';pOldPrice.value=p.oldPrice||'';pImg.value=p.img||'';pDesc.value=p.desc||'';
-mainPreview.src=p.img;mainPreview.style.display='block';pFile.value='';
+let cats=[...pCategory.options].map(o=>o.value);
+if(p.category&&cats.includes(p.category)){pCategory.value=p.category;customCat.style.display='none';}
+else if(p.category){pCategory.value='__custom';customCat.value=p.category;customCat.style.display='block';}
+else pCategory.value='';
+mainPreview.src=p.img;mainPreview.style.display='block';pFile.value='';pGallery.value='';
+galleryPreview.innerHTML=oldGallery?oldGallery.split(',').map(u=>`<img src="${u}">`).join(''):'';
 colorsBox.innerHTML='';
 if(p.colors)p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),a.slice(1).join('|').trim());});
 if(!colorsBox.children.length)addColorRow();
 formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';scrollTo({top:0,behavior:'smooth'});
 }
 function cancelEdit(){
-editingKey=null;['pName','pPrice','pOldPrice','pImg','pDesc'].forEach(id=>document.getElementById(id).value='');
-pFile.value='';mainPreview.style.display='none';colorsBox.innerHTML='';addColorRow();
+editingKey=null;oldGallery='';
+['pName','pPrice','pOldPrice','pImg','pDesc','customCat'].forEach(id=>document.getElementById(id).value='');
+pCategory.value='';customCat.style.display='none';
+pFile.value='';pGallery.value='';galleryPreview.innerHTML='';
+mainPreview.style.display='none';colorsBox.innerHTML='';addColorRow();
 formTitle.innerText='➕ اضافة منتج جديد';saveBtn.innerText='حفظ المنتج ✅';cancelBtn.style.display='none';
 }
 </script>
