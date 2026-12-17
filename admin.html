@@ -98,10 +98,10 @@ label{font-weight:bold;font-size:14px}
 <div id="catsList"></div>
 </div>
 <div class="box">
-<h2 style="text-align:center;color:#075E54">🎁 سعر تغليف البوكس</h2>
-<label>قيمة التغليف اللي هتتزود على بوكس العميل</label>
-<input id="boxFeeInput" type="number" min="0" placeholder="مثال: 50">
-<button class="btn-done" onclick="saveBoxFee()">حفظ سعر التغليف ✅</button>
+<h2 style="text-align:center;color:#075E54">🎁 تسعيرة تغليف البوكس</h2>
+<label>اكتب رقم او كلام، مثال: 50 او حسب الطلب</label>
+<input id="boxFeeInput" type="text" placeholder="مثال: حسب الطلب">
+<button class="btn-done" onclick="saveBoxFee()">حفظ تسعيرة التغليف ✅</button>
 <p id="boxFeeMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
 </div>
 </div>
@@ -125,15 +125,18 @@ var settingsDb=firebase.database().ref('settings');
 let products={},categories={},editingKey=null,galleryImages=[];
 const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان','شوكولاتة'];
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
+function feeLabel(fee){return isNaN(Number(fee))||String(fee).trim()===''?fee:fee+' جنيه';}
 settingsDb.on('value',snap=>{
 let s=snap.val()||{};
-boxFeeInput.value=s.boxFee!==undefined?s.boxFee:50;
-boxFeeMsg.innerText='سعر التغليف الحالي: '+(s.boxFee!==undefined?s.boxFee:50)+' جنيه';
+let fee=s.boxFee!==undefined?s.boxFee:50;
+boxFeeInput.value=fee;
+boxFeeMsg.innerText='تسعيرة التغليف الحالية: '+feeLabel(fee);
 });
 async function saveBoxFee(){
-let fee=Number(boxFeeInput.value||0);
+let fee=boxFeeInput.value.trim();
+if(!fee){alert('اكتب تسعيرة التغليف الاول');return;}
 await settingsDb.update({boxFee:fee});
-alert('اتحفظ سعر التغليف '+fee+' جنيه ✅');
+alert('اتحفظت تسعيرة التغليف: '+feeLabel(fee)+' ✅');
 }
 function allCategories(){
 let cats=[...DEFAULT_CATS];
@@ -172,7 +175,7 @@ ordersList.innerHTML='<h2 style="text-align:center;color:#075E54;margin-top:25px
 if(!keys.length){ordersList.innerHTML+='<p style="text-align:center">لسه مفيش أوردرات</p>';return;}
 keys.forEach(key=>{let o=data[key];
 let itemsHtml=o.items&&o.items.length?o.items.map(i=>`<p>• ${i.name} (${i.code||''}) - اللون: ${i.color||'-'} - الكمية: ${i.qty} - ${i.price*i.qty} جنيه</p>`).join(''):'';
-let feeHtml=o.boxFee?`<p><b>🎁 قيمة التغليف:</b> ${o.boxFee} جنيه</p>`:'';
+let feeHtml=o.boxFee!==undefined?`<p><b>🎁 قيمة التغليف:</b> ${feeLabel(o.boxFee)}</p>`:'';
 ordersList.innerHTML+=`<div class="order">${o.img?`<img src="${o.img}">`:''}<p><b>${o.category=='بوكس خاص 🎁'?'🎁 بوكس العميل':'🎁 المنتج'}:</b> ${o.product||''}</p>${itemsHtml}${feeHtml}<p><b>🎨 اللون:</b> ${o.color||'-'}</p><p><b>💰 المجموع:</b> ${o.price||''} جنيه</p><p><b>👤 الاسم:</b> ${o.name||''}</p><p><b>📱 الموبايل:</b> <a href="tel:${o.phone}">${o.phone||''}</a> - <a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></p><p><b>🏠 العنوان:</b> ${o.address||''}</p><p><b>📝 ملاحظة:</b> ${o.note||'-'}</p><p style="color:#888;font-size:12px">${o.date||''}</p><button class="btn-done" onclick="if(confirm('الأوردر ده تمام وتمسحه؟'))ordersDb.child('${key}').remove()">✅ خلصت الأوردر - امسحه</button></div>`;});
 });
 function previewMain(input){if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';removeMainBtn.style.display='block';}}
