@@ -57,6 +57,9 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 .qty button{width:34px;height:34px;padding:0;background:#c00000;color:white;border-radius:10px;font-size:18px}
 .qty b{font-size:17px}
 .delItem{background:#ff4757!important;color:white;margin-top:6px;padding:8px!important;font-size:13px!important}
+.priceBox{background:#fff5f5;border:2px solid #FFD700;border-radius:15px;padding:12px;margin:12px 0;text-align:center}
+.priceBox p{margin:6px;font-size:16px}
+.priceBox .total{color:#c00000;font-weight:bold;font-size:20px}
 #toast{display:none;position:fixed;top:20px;right:15px;left:15px;background:#25D366;color:white;text-align:center;padding:14px;border-radius:15px;font-weight:bold;z-index:1000}
 #lightbox{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.95);z-index:2000;text-align:center}
 #lightbox img{max-width:100%;max-height:82vh;margin-top:55px;object-fit:contain}
@@ -86,7 +89,7 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 <h2 style="text-align:center;color:#075E54">🎁 اعمل البوكس بتاعك</h2>
 <p style="text-align:center;color:#555">اختار الحاجات اللي عايزها في البوكس بالكمية</p>
 <div id="boxItems"></div>
-<h3 id="boxTotal" style="text-align:center;color:#c00000"></h3>
+<div class="priceBox" id="boxPrice"></div>
 <input id="bName" placeholder="اسمك"><input id="bPhone" placeholder="رقم موبايلك"><input id="bAddress" placeholder="عنوانك بالتفصيل">
 <textarea id="bNote" placeholder="اكتب كارت الهدية او شكل البوكس اللي عايزه"></textarea>
 <button class="btn-send" onclick="checkoutBox()">اطلب البوكس بتاعي على واتساب ✅</button>
@@ -107,10 +110,12 @@ firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
 var catsDb=firebase.database().ref('categories');
-let products={},categories={},selected=null,selectedCode='',selectedColors={},selectedImgs={},selectedFinished={},currentCat='الكل';
+var settingsDb=firebase.database().ref('settings');
+let products={},categories={},boxFee=50,selected=null,selectedCode='',selectedColors={},selectedImgs={},selectedFinished={},currentCat='الكل';
 let cart=JSON.parse(localStorage.getItem('aboodCart')||'[]');
 let boxCart={};
 let lbImages=[],lbIndex=0,lbTitle='';
+settingsDb.on('value',snap=>{let s=snap.val()||{};boxFee=s.boxFee!==undefined?Number(s.boxFee):50;if(boxBuilder.style.display=='block')renderBoxBuilder();});
 function parseGallery(p){
 if(!p.gallery)return[];
 return p.gallery.split(',').filter(Boolean).map(s=>{let a=s.trim().split('|');return{url:a[0],finished:a[1]=='finished'};});
@@ -120,17 +125,10 @@ if(!p.colors)return[];
 return p.colors.split(',').map(s=>{
 let a=s.trim().split('|');let name=(a[0]||'').trim();let img=(a[1]||'').trim();
 if(name.startsWith('http'))return null;
-let stock=a[3]!==undefined&&a[3].trim()!==''?Number(a[3]):null;
-return name?{name:name,img:img,finished:a[2]=='hidden'||stock===0,stock:stock}:null;
+return name?{name:name,img:img,finished:a[2]=='hidden'}:null;
 }).filter(Boolean);
 }
 function productStock(p){return p.stock!==undefined&&p.stock!==''?Number(p.stock):null;}
-function currentStock(key){
-let p=products[key];let colors=parseColors(p);
-let c=colors.find(x=>x.name==selectedColors[key]);
-if(c)return c.stock;
-return productStock(p);
-}
 function stockLabel(stock){
 if(stock===null)return'';
 if(stock<=0)return'🚫 سيتوفر قريبا';
@@ -170,7 +168,7 @@ Object.values(categories).forEach(c=>{if(c&&!cats.includes(c))cats.push(c);});
 Object.values(products).forEach(p=>{if(p.category&&!cats.includes(p.category))cats.push(p.category);});
 document.getElementById('cats').innerHTML=cats.map(c=>`<button class="catBtn ${c==currentCat?'active':''}" onclick="currentCat='${c}';renderCats();render()">${c}</button>`).join('');
 }
-function chooseThumb(key,url,finished){selectedImgs[key]=url;selectedFinished[key]=finished;render();}
+function chooseThumb(key,url,finished){selectedImgs[key]=url;selectedFinished[key]=finished||productStock(products[key])===0;render();}
 function render(){
 let grid=document.getElementById('grid');
 let keys=Object.keys(products).filter(k=>currentCat=='الكل'||products[k].category==currentCat);
@@ -179,11 +177,12 @@ grid.innerHTML='';
 keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 let colors=parseColors(p);
+let stock=productStock(p);
 if(colors.length&&!colors.find(c=>c.name==selectedColors[key])){
 let first=colors.find(c=>!c.finished)||colors[0];
-selectedColors[key]=first.name;selectedImgs[key]=first.img||p.img;selectedFinished[key]=first.finished;
+selectedColors[key]=first.name;selectedImgs[key]=first.img||p.img;selectedFinished[key]=first.finished||stock===0;
 }
-if(!colors.length)selectedFinished[key]=productStock(p)===0;
+if(!colors.length)selectedFinished[key]=stock===0;
 let mainImg=selectedImgs[key]||p.img;
 let isFinished=!!selectedFinished[key];
 let gallery=[{url:p.img,finished:false}].concat(parseGallery(p));
@@ -194,30 +193,24 @@ let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:12px;margin:4
 let buttonsHtml=isFinished
 ?`<button class="disabledBtn" disabled>🚫 سيتوفر قريبا</button><button class="disabledBtn" disabled>اختار لون متوفر عشان تطلب</button><a class="disabledLink">💬 واتساب 01509001114</a>`
 :`<button class="cart" onclick="addToCart('${key}','${code}')">🛒 ضيف للسلة</button><button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب لوحده</button><a onclick="quickOrder('${key}','${code}')">💬 واتساب 01509001114</a>`;
-grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}<p class="stockTxt">${stockLabel(currentStock(key))}</p>${priceHtml}${buttonsHtml}</div>`;
+grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}<p class="stockTxt">${stockLabel(stock)}</p>${priceHtml}${buttonsHtml}</div>`;
 });
 }
 function chooseColor(key,name){
 let c=parseColors(products[key]).find(x=>x.name==name);
 if(!c)return;
-selectedColors[key]=name;selectedFinished[key]=c.finished;
+selectedColors[key]=name;
+selectedFinished[key]=c.finished||productStock(products[key])===0;
 if(c.img)selectedImgs[key]=c.img;
 render();
 }
 async function decreaseStock(items){
-for(let item of items){
-let p=products[item.key];if(!p)continue;
-if(item.color&&p.colors){
-let parts=p.colors.split(',').map(s=>{
-let a=s.trim().split('|');
-if(a[0].trim()==item.color&&a[3]!==undefined&&a[3].trim()!==''){
-a[3]=String(Math.max(0,Number(a[3])-item.qty));
-}
-return a.join('|');
-});
-await db.child(item.key).update({colors:parts.join(', ')});
-}else if(p.stock!==undefined&&p.stock!==''){
-await db.child(item.key).update({stock:String(Math.max(0,Number(p.stock)-item.qty))});
+let totals={};
+items.forEach(i=>totals[i.key]=(totals[i.key]||0)+i.qty);
+for(let key in totals){
+let p=products[key];
+if(p&&p.stock!==undefined&&p.stock!==''){
+await db.child(key).update({stock:String(Math.max(0,Number(p.stock)-totals[key]))});
 }
 }
 }
@@ -227,11 +220,10 @@ function cartSum(){return cart.reduce((s,i)=>s+Number(i.price)*i.qty,0);}
 function updateCartBtn(){cartBtn.innerText='🛒 السلة ('+cartCount()+') - المجموع '+cartSum()+' جنيه';}
 function addToCart(key,code){
 if(selectedFinished[key])return;
-let stock=currentStock(key);
-let p=products[key];let color=selectedColors[key]||'';
-let found=cart.find(i=>i.key==key&&i.color==color&&i.img==(selectedImgs[key]||p.img));
-let inCart=found?found.qty:0;
+let p=products[key];let stock=productStock(p);let color=selectedColors[key]||'';
+let inCart=cart.filter(i=>i.key==key).reduce((s,i)=>s+i.qty,0);
 if(stock!==null&&inCart>=stock){alert('باقي '+stock+' بس من ده 📦');return;}
+let found=cart.find(i=>i.key==key&&i.color==color&&i.img==(selectedImgs[key]||p.img));
 if(found)found.qty++;
 else cart.push({key:key,code:code,name:p.name,category:p.category||'',color:color,price:Number(p.price),img:selectedImgs[key]||p.img,qty:1});
 saveCart();
@@ -256,16 +248,15 @@ let msg=`أوردر سلة جديد من Abood Gift 🛒🎁\n\n${lines}\n\n💰
 cart=[];saveCart();cartBox.style.display='none';
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');
 }
-// البوكس بتاع العميل
 function boxVariants(){
 let variants=[];
 Object.keys(products).forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
-let colors=parseColors(p);
+let colors=parseColors(p);let stock=productStock(p);
 if(colors.length){
-colors.forEach(c=>variants.push({id:key+'__'+c.name,key:key,code:code,name:p.name,color:c.name,price:Number(p.price),img:c.img||p.img,stock:c.stock,finished:c.finished}));
+colors.forEach(c=>variants.push({id:key+'__'+c.name,key:key,code:code,name:p.name,color:c.name,price:Number(p.price),img:c.img||p.img,stock:stock,finished:c.finished||stock===0}));
 }else{
-variants.push({id:key+'__',key:key,code:code,name:p.name,color:'',price:Number(p.price),img:p.img,stock:productStock(p),finished:productStock(p)===0});
+variants.push({id:key+'__',key:key,code:code,name:p.name,color:'',price:Number(p.price),img:p.img,stock:stock,finished:stock===0});
 }
 });
 return variants;
@@ -277,12 +268,16 @@ boxItems.innerHTML=variants.map(v=>{
 let qty=boxCart[v.id]?boxCart[v.id].qty:0;
 return `<div class="cartItem"><img src="${v.img}"><div class="info"><p><b>${v.name}</b> (${v.code})</p><p>🎨 اللون: ${v.color||'-'} ${v.finished?'🚫 سيتوفر قريبا':''}</p><p>💰 ${v.price} جنيه</p><p class="stockTxt">${stockLabel(v.stock)}</p></div><div class="qty"><button ${v.finished?'disabled style="background:#ccc"':''} onclick="changeBoxQty('${v.id}',1)">+</button><b>${qty}</b><button onclick="changeBoxQty('${v.id}',-1)">-</button></div></div>`;
 }).join('');
-boxTotal.innerText='مجموع البوكس: '+Object.values(boxCart).reduce((s,i)=>s+i.price*i.qty,0)+' جنيه';
+let itemsTotal=Object.values(boxCart).reduce((s,i)=>s+i.price*i.qty,0);
+boxPrice.innerHTML=itemsTotal
+?`<p>سعر الحاجات اللي اخترتها: <b>${itemsTotal} جنيه</b></p><p>🎁 قيمة التغليف: <b>${boxFee} جنيه</b></p><p class="total">المجموع النهائي: ${itemsTotal+boxFee} جنيه</p>`
+:`<p>اختار الحاجات اللي عايزها في البوكس</p><p>🎁 قيمة التغليف: <b>${boxFee} جنيه</b> هتتزود على المجموع</p>`;
 }
 function changeBoxQty(id,d){
 let v=boxVariants().find(x=>x.id==id);if(!v||v.finished)return;
 if(!boxCart[id])boxCart[id]={key:v.key,code:v.code,name:v.name,color:v.color,price:v.price,img:v.img,qty:0};
-if(d>0&&v.stock!==null&&boxCart[id].qty>=v.stock){alert('باقي '+v.stock+' بس من ده 📦');return;}
+let sameProductQty=Object.values(boxCart).filter(i=>i.key==v.key).reduce((s,i)=>s+i.qty,0);
+if(d>0&&v.stock!==null&&sameProductQty>=v.stock){alert('باقي '+v.stock+' بس من ده 📦');return;}
 boxCart[id].qty+=d;
 if(boxCart[id].qty<1)delete boxCart[id];
 renderBoxBuilder();
@@ -291,11 +286,12 @@ async function checkoutBox(){
 let items=Object.values(boxCart);
 if(!items.length){alert('اختار حاجة واحدة على الأقل للبوكس 🎁');return;}
 if(!bName.value||!bPhone.value||!bAddress.value){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
-let total=items.reduce((s,i)=>s+i.price*i.qty,0);
+let itemsTotal=items.reduce((s,i)=>s+i.price*i.qty,0);
+let total=itemsTotal+boxFee;
 let lines=items.map((i,n)=>`${n+1}) ${i.name} (${i.code}) - اللون: ${i.color||'-'} - الكمية: ${i.qty} - ${i.price*i.qty} جنيه\nصورة: ${i.img}`).join('\n\n');
-let order={product:'بوكس خاص: '+items.map(i=>i.name+' ×'+i.qty).join(' + '),code:items.map(i=>i.code).join(', '),category:'بوكس خاص 🎁',color:items.map(i=>i.color||'-').join(', '),price:total,img:items[0].img,items:items,name:bName.value,phone:bPhone.value,address:bAddress.value,note:bNote.value,date:new Date().toLocaleString('ar-EG')};
+let order={product:'بوكس خاص: '+items.map(i=>i.name+' ×'+i.qty).join(' + '),code:items.map(i=>i.code).join(', '),category:'بوكس خاص 🎁',color:items.map(i=>i.color||'-').join(', '),itemsTotal:itemsTotal,boxFee:boxFee,price:total,img:items[0].img,items:items,name:bName.value,phone:bPhone.value,address:bAddress.value,note:bNote.value,date:new Date().toLocaleString('ar-EG')};
 try{await ordersDb.push(order);await decreaseStock(items);}catch(e){}
-let msg=`🎁 العميل عمل البوكس بتاعه من Abood Gift\n\n${lines}\n\n💰 مجموع البوكس: ${total} جنيه\n\nالاسم: ${bName.value}\nالموبايل: ${bPhone.value}\nالعنوان: ${bAddress.value}\nملاحظة البوكس: ${bNote.value}`;
+let msg=`🎁 العميل عمل البوكس بتاعه من Abood Gift\n\n${lines}\n\nسعر الحاجات: ${itemsTotal} جنيه\n🎁 قيمة التغليف: ${boxFee} جنيه\n💰 المجموع النهائي: ${total} جنيه\n\nالاسم: ${bName.value}\nالموبايل: ${bPhone.value}\nالعنوان: ${bAddress.value}\nملاحظة البوكس: ${bNote.value}`;
 boxCart={};boxBuilder.style.display='none';
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');
 }
