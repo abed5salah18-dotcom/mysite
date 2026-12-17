@@ -1,38 +1,33 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Abood Gift - متجر هدايا</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Abood Gift - متجر هدايا</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <style>
 body{margin:0;font-family:Arial;background:#fff5f5}
 .header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:35px 15px;border-bottom:5px solid #FFD700}
-.header h1{font-size:42px;margin:0}
-.header p{font-size:18px;margin:8px 0 0}
-.banner{background:linear-gradient(135deg,#FFD700,#ff4757);color:white;margin:15px;border-radius:20px;padding:15px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.15);font-weight:bold;font-size:18px}
+.header h1{font-size:42px;margin:0}.header p{font-size:18px;margin:8px 0 0}
+.banner{background:linear-gradient(135deg,#FFD700,#ff4757);color:white;margin:15px;border-radius:20px;padding:15px;text-align:center;font-weight:bold;font-size:18px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px;padding:15px}
 .card{background:white;border-radius:20px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.12);border:2px solid #FFD700;text-align:center;padding-bottom:12px;position:relative}
-.card img{width:100%;height:200px;object-fit:cover}
-.card h3{margin:10px 5px 2px}
-.card .desc{color:#555;font-size:13px;padding:0 8px}
-.card .code{color:#888;font-size:11px}
-.old{color:#999;text-decoration:line-through;font-size:14px}
-.new{color:#c00000;font-weight:bold;font-size:20px}
+.card img{width:100%;height:200px;object-fit:cover}.card h3{margin:10px 5px 2px}
+.card .desc{color:#555;font-size:13px;padding:0 8px}.card .code{color:#888;font-size:11px}
+.old{color:#999;text-decoration:line-through;font-size:14px}.new{color:#c00000;font-weight:bold;font-size:20px}
 .badge{position:absolute;top:10px;left:10px;background:#FFD700;color:#c00000;padding:6px 10px;border-radius:20px;font-weight:bold;font-size:13px;z-index:2}
 .card button{background:#c00000;color:white;border:0;padding:11px 15px;border-radius:12px;font-weight:bold;width:90%;margin:5px;cursor:pointer}
 .card a{display:block;background:#25D366;color:white;padding:10px;margin:6px 10px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:13px;cursor:pointer}
 .card a.second{background:#075E54}
-.footer{background:#1a1a1a;color:white;text-align:center;padding:20px}
-.footer b{color:#FFD700}
+.colors{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px}
+.colorBtn{background:white!important;color:#333!important;border:2px solid #ddd!important;width:auto!important;padding:7px 12px!important;border-radius:20px!important;font-size:13px!important;margin:0!important}
+.colorBtn.active{background:#c00000!important;color:white!important;border-color:#FFD700!important}
+.footer{background:#1a1a1a;color:white;text-align:center;padding:20px}.footer b{color:#FFD700}
 #orderBox{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.7);z-index:999;overflow:auto}
 #orderForm{background:white;margin:20px 15px;padding:20px;border-radius:20px}
 #orderForm img{width:100%;height:180px;object-fit:cover;border-radius:15px}
 #orderForm input,#orderForm textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:12px;box-sizing:border-box;font-size:16px}
 #orderForm button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer}
-.btn-send{background:#25D366;color:white}
-.btn-close{background:#eee;margin-top:8px}
+.btn-send{background:#25D366;color:white}.btn-close{background:#eee;margin-top:8px}
 </style>
 </head>
 <body>
@@ -40,68 +35,32 @@ body{margin:0;font-family:Arial;background:#fff5f5}
 <div class="banner">🔥 عروض التخفيضات - خصومات لفترة محدودة 🔥</div>
 <div id="grid"><p style="text-align:center">جارى تحميل المنتجات...</p></div>
 <div class="footer"><b>Abood Gift</b><br><br>واتساب 1: 01509001114<br>واتساب 2: 01554223174</div>
-
-<div id="orderBox"><div id="orderForm">
-<h2 style="text-align:center;color:#c00000">تأكيد الطلب 🎁</h2>
-<img id="orderImg">
-<h3 id="orderTitle" style="text-align:center"></h3>
-<p id="orderDesc" style="text-align:center;color:#555"></p>
-<p id="orderPrice" style="text-align:center;color:#c00000;font-weight:bold;font-size:18px"></p>
-<p id="orderCode" style="text-align:center;color:#888;font-size:12px"></p>
-<input id="cName" placeholder="اسمك">
-<input id="cPhone" placeholder="رقم موبايلك">
-<input id="cAddress" placeholder="عنوانك بالتفصيل">
-<textarea id="cNote" placeholder="اكتب كارت الهدية او اي ملاحظة"></textarea>
-<button class="btn-send" onclick="sendOrder()">ابعت الأوردر على واتساب ✅</button>
-<button class="btn-close" onclick="closeOrder()">الغاء</button>
-</div></div>
-
+<div id="orderBox"><div id="orderForm"><h2 style="text-align:center;color:#c00000">تأكيد الطلب 🎁</h2><img id="orderImg"><h3 id="orderTitle" style="text-align:center"></h3><p id="orderDesc" style="text-align:center;color:#555"></p><p id="orderColor" style="text-align:center;font-weight:bold"></p><p id="orderPrice" style="text-align:center;color:#c00000;font-weight:bold;font-size:18px"></p><p id="orderCode" style="text-align:center;color:#888;font-size:12px"></p><input id="cName" placeholder="اسمك"><input id="cPhone" placeholder="رقم موبايلك"><input id="cAddress" placeholder="عنوانك بالتفصيل"><textarea id="cNote" placeholder="اكتب كارت الهدية او اي ملاحظة"></textarea><button class="btn-send" onclick="sendOrder()">ابعت الأوردر على واتساب ✅</button><button class="btn-close" onclick="closeOrder()">الغاء</button></div></div>
 <script>
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
-let products={};
-let selected=null;
-let selectedKey='';
-
+let products={};let selected=null;let selectedKey='';let selectedColors={};
 db.on('value',function(snap){
-let grid=document.getElementById('grid');
-let data=snap.val();
-products=data||{};
+let grid=document.getElementById('grid');let data=snap.val();products=data||{};
 if(!data){grid.innerHTML='<p style="text-align:center">لسه مفيش منتجات</p>';return;}
 grid.innerHTML='';
 Object.keys(data).forEach(function(key,index){
-let p=data[key];
-let code='AB-'+(index+1);
+let p=data[key];let code='AB-'+(index+1);
 let disc='';let priceHtml=`<p class="new">${p.price} جنيه</p>`;
 if(p.oldPrice && Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;priceHtml=`<p><span class="old">${p.oldPrice} جنيه</span> <span class="new">${p.price} جنيه</span></p>`;}
-grid.innerHTML+=`<div class="card">${disc}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${priceHtml}<button onclick="openOrder('${key}','${code}')">🎁 اطلب المنتج ده</button><a onclick="quickOrder('${key}','${code}','201509001114')">واتساب 1 - 01509001114</a><a class="second" onclick="quickOrder('${key}','${code}','201554223174')">واتساب 2 - 01554223174</a></div>`;
+let colorsHtml='';
+if(p.colors){let arr=p.colors.split(',').map(c=>c.trim()).filter(c=>c);if(arr.length){if(!selectedColors[key])selectedColors[key]=arr[0];colorsHtml='<p style="font-weight:bold;font-size:13px;margin:5px">🎨 اختار اللون:</p><div class="colors">'+arr.map(c=>`<button class="colorBtn ${selectedColors[key]==c?'active':''}" onclick="chooseColor('${key}','${c}')">${c}</button>`).join('')+'</div>';}}
+grid.innerHTML+=`<div class="card">${disc}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button onclick="openOrder('${key}','${code}')">🎁 اطلب المنتج ده</button><a onclick="quickOrder('${key}','${code}','201509001114')">واتساب 1 - 01509001114</a><a class="second" onclick="quickOrder('${key}','${code}','201554223174')">واتساب 2 - 01554223174</a></div>`;
 });
 });
-
-function openOrder(key,code){
-selected=products[key];selectedKey=code;
-document.getElementById('orderImg').src=selected.img;
-document.getElementById('orderTitle').innerText=selected.name;
-document.getElementById('orderDesc').innerText=selected.desc||'';
-document.getElementById('orderPrice').innerText=selected.price+' جنيه';
-document.getElementById('orderCode').innerText='كود المنتج: '+code;
-document.getElementById('orderBox').style.display='block';
-}
+function chooseColor(key,color){selectedColors[key]=color;db.once('value',s=>{let e=new Event('x');});location.reload;}
+// اختيار اللون من غير ريفريش
+document.addEventListener('click',function(e){if(e.target.classList.contains('colorBtn')){let parent=e.target.parentElement;parent.querySelectorAll('.colorBtn').forEach(b=>b.classList.remove('active'));e.target.classList.add('active');}});
+function openOrder(key,code){selected=products[key];selectedKey=code;document.getElementById('orderImg').src=selected.img;document.getElementById('orderTitle').innerText=selected.name;document.getElementById('orderDesc').innerText=selected.desc||'';document.getElementById('orderColor').innerText=selectedColors[key]?'🎨 اللون المختار: '+selectedColors[key]:'';document.getElementById('orderPrice').innerText=selected.price+' جنيه';document.getElementById('orderCode').innerText='كود المنتج: '+code;selected._key=key;document.getElementById('orderBox').style.display='block';}
 function closeOrder(){document.getElementById('orderBox').style.display='none';}
-
-function sendOrder(){
-let n=document.getElementById('cName').value;let ph=document.getElementById('cPhone').value;let ad=document.getElementById('cAddress').value;let note=document.getElementById('cNote').value;
-if(!n||!ph||!ad){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
-let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedKey}\nالمنتج: ${selected.name}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\n${selected.oldPrice&&Number(selected.oldPrice)>Number(selected.price)?'السعر قبل الخصم: '+selected.oldPrice+' جنيه\n':''}صورة المنتج: ${selected.img}\n\nالاسم: ${n}\nالموبايل: ${ph}\nالعنوان: ${ad}\nملاحظة: ${note}`;
-window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');closeOrder();
-}
-
-function quickOrder(key,code,phone){
-let p=products[key];
-let msg=`عايز اطلب من Abood Gift 🎁\n\nكود المنتج: ${code}\nالمنتج: ${p.name}\nالوصف: ${p.desc||'-'}\nالسعر: ${p.price} جنيه\nصورة المنتج: ${p.img}`;
-window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
-}
+function sendOrder(){let n=document.getElementById('cName').value;let ph=document.getElementById('cPhone').value;let ad=document.getElementById('cAddress').value;let note=document.getElementById('cNote').value;if(!n||!ph||!ad){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}let color=selectedColors[selected._key]||'-';let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedKey}\nالمنتج: ${selected.name}\nاللون المختار: ${color}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\nصورة المنتج: ${selected.img}\n\nالاسم: ${n}\nالموبايل: ${ph}\nالعنوان: ${ad}\nملاحظة: ${note}`;window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');closeOrder();}
+function quickOrder(key,code,phone){let p=products[key];let color=selectedColors[key]||'-';let msg=`عايز اطلب من Abood Gift 🎁\n\nكود المنتج: ${code}\nالمنتج: ${p.name}\nاللون المختار: ${color}\nالوصف: ${p.desc||'-'}\nالسعر: ${p.price} جنيه\nصورة المنتج: ${p.img}`;window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');}
 </script>
 </body>
 </html>
