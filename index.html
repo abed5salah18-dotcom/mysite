@@ -15,6 +15,9 @@ body{margin:0;font-family:Arial;background:#fff5f5}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:15px;padding:15px}
 .card{background:white;border-radius:20px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.12);border:2px solid #FFD700;text-align:center;padding-bottom:12px;position:relative}
 .card img.main{width:100%;height:200px;object-fit:cover}.card h3{margin:10px 5px 2px}
+.thumbs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px}
+.thumbs img{width:48px;height:48px;object-fit:cover;border-radius:10px;border:2px solid #ddd;cursor:pointer}
+.thumbs img.active{border-color:#c00000}
 .card .desc{color:#555;font-size:13px;padding:0 8px}.card .code{color:#888;font-size:11px}
 .card .cat{color:#c00000;font-weight:bold;font-size:12px;margin-top:8px}
 .old{color:#999;text-decoration:line-through;font-size:14px}.new{color:#c00000;font-weight:bold;font-size:20px}
@@ -46,80 +49,61 @@ var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"a
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 let products={},selected=null,selectedCode='',selectedColors={},selectedImgs={},currentCat='الكل';
-
-// تحويل الألوان المتسجلة لاسم وصورة
 function parseColors(p){
 if(!p.colors)return[];
 return p.colors.split(',').map(s=>{
-let a=s.trim().split('|');
-let name=(a[0]||'').trim();
-let img=a.slice(1).join('|').trim();
-// لو الاسم نفسه لينك، متعرضوش
+let a=s.trim().split('|');let name=(a[0]||'').trim();let img=a.slice(1).join('|').trim();
 if(name.startsWith('http'))return null;
 return name?{name:name,img:img}:null;
 }).filter(Boolean);
 }
-
-db.on('value',snap=>{
-products=snap.val()||{};
-renderCats();render();
-});
-
+db.on('value',snap=>{products=snap.val()||{};renderCats();render();});
 function renderCats(){
 let cats=['الكل'];
 Object.values(products).forEach(p=>{if(p.category&&!cats.includes(p.category))cats.push(p.category);});
 document.getElementById('cats').innerHTML=cats.map(c=>`<button class="catBtn ${c==currentCat?'active':''}" onclick="currentCat='${c}';renderCats();render()">${c}</button>`).join('');
 }
-
 function render(){
 let grid=document.getElementById('grid');
 let keys=Object.keys(products).filter(k=>currentCat=='الكل'||products[k].category==currentCat);
-if(!keys.length){grid.innerHTML='<p style="text-align:center">لسه مفيش منتجات</p>';return;}
+if(!keys.length){grid.innerHTML='<p style="text-align:center">مفيش منتجات في القسم ده لسه</p>';return;}
 grid.innerHTML='';
-keys.forEach((key,index)=>{
+keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 let colors=parseColors(p);
 if(colors.length&&!selectedColors[key]){selectedColors[key]=colors[0].name;selectedImgs[key]=colors[0].img||p.img;}
 let mainImg=selectedImgs[key]||p.img;
+let gallery=[p.img].concat(p.gallery?p.gallery.split(',').filter(Boolean):[]);
+let thumbsHtml=gallery.length>1?'<div class="thumbs">'+gallery.map(u=>`<img src="${u}" class="${u==mainImg?'active':''}" onclick="selectedImgs['${key}']='${u}';render()">`).join('')+'</div>':'';
 let disc='';let priceHtml=`<p class="new">${p.price} جنيه</p>`;
 if(p.oldPrice&&Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;priceHtml=`<p><span class="old">${p.oldPrice} جنيه</span> <span class="new">${p.price} جنيه</span></p>`;}
-let colorsHtml='';
-if(colors.length){
-colorsHtml='<p style="font-weight:bold;font-size:13px;margin:5px">🎨 اختار اللون:</p><div class="colors">'+
-colors.map(c=>`<button class="colorBtn ${selectedColors[key]==c.name?'active':''}" onclick="chooseColor('${key}','${c.name}')">${c.name}</button>`).join('')+'</div>';
-}
-grid.innerHTML+=`<div class="card">${disc}<img class="main" src="${mainImg}">${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب المنتج ده</button><a onclick="quickOrder('${key}','${code}','201509001114')">واتساب 1 - 01509001114</a><a class="second" onclick="quickOrder('${key}','${code}','201554223174')">واتساب 2 - 01554223174</a></div>`;
+let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:13px;margin:5px">🎨 اختار اللون:</p><div class="colors">'+colors.map(c=>`<button class="colorBtn ${selectedColors[key]==c.name?'active':''}" onclick="chooseColor('${key}','${c.name}')">${c.name}</button>`).join('')+'</div>':'';
+grid.innerHTML+=`<div class="card">${disc}<img class="main" src="${mainImg}">${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب المنتج ده</button><a onclick="quickOrder('${key}','${code}','201509001114')">واتساب 1 - 01509001114</a><a class="second" onclick="quickOrder('${key}','${code}','201554223174')">واتساب 2 - 01554223174</a></div>`;
 });
 }
-
-// تغيير اللون بيغير الصورة على طول
 function chooseColor(key,name){
-let colors=parseColors(products[key]);
-let c=colors.find(x=>x.name==name);
+let c=parseColors(products[key]).find(x=>x.name==name);
 selectedColors[key]=name;
 if(c&&c.img)selectedImgs[key]=c.img;
 render();
 }
 function openOrder(key,code){
 selected=products[key];selected._key=key;selectedCode=code;
-document.getElementById('orderImg').src=selectedImgs[key]||selected.img;
-document.getElementById('orderTitle').innerText=selected.name;
-document.getElementById('orderDesc').innerText=selected.desc||'';
-document.getElementById('orderColor').innerText=selectedColors[key]?'🎨 اللون المختار: '+selectedColors[key]:'';
-document.getElementById('orderPrice').innerText=selected.price+' جنيه';
-document.getElementById('orderCode').innerText='كود المنتج: '+code;
-document.getElementById('orderBox').style.display='block';
+orderImg.src=selectedImgs[key]||selected.img;
+orderTitle.innerText=selected.name;orderDesc.innerText=selected.desc||'';
+orderColor.innerText=selectedColors[key]?'🎨 اللون المختار: '+selectedColors[key]:'';
+orderPrice.innerText=selected.price+' جنيه';orderCode.innerText='كود المنتج: '+code;
+orderBox.style.display='block';
 }
-function closeOrder(){document.getElementById('orderBox').style.display='none';}
+function closeOrder(){orderBox.style.display='none';}
 function sendOrder(){
-let n=cName.value,ph=cPhone.value,ad=cAddress.value,note=cNote.value;
-if(!n||!ph||!ad){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
-let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedCode}\nالمنتج: ${selected.name}\nاللون المختار: ${selectedColors[selected._key]||'-'}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\nصورة المنتج: ${selectedImgs[selected._key]||selected.img}\n\nالاسم: ${n}\nالموبايل: ${ph}\nالعنوان: ${ad}\nملاحظة: ${note}`;
+if(!cName.value||!cPhone.value||!cAddress.value){alert('اكتب اسمك ورقمك وعنوانك الاول');return;}
+let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${selectedCode}\nالمنتج: ${selected.name}\nالقسم: ${selected.category||'-'}\nاللون المختار: ${selectedColors[selected._key]||'-'}\nالوصف: ${selected.desc||'-'}\nالسعر: ${selected.price} جنيه\nصورة المنتج: ${selectedImgs[selected._key]||selected.img}\n\nالاسم: ${cName.value}\nالموبايل: ${cPhone.value}\nالعنوان: ${cAddress.value}\nملاحظة: ${cNote.value}`;
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');closeOrder();
 }
 function quickOrder(key,code,phone){
 let p=products[key];
-let msg=`عايز اطلب من Abood Gift 🎁\n\nكود المنتج: ${code}\nالمنتج: ${p.name}\nاللون المختار: ${selectedColors[key]||'-'}\nالوصف: ${p.desc||'-'}\nالسعر: ${p.price} جنيه\nصورة المنتج: ${selectedImgs[key]||p.img}`;
+let msg=`عايز اطلب من Abood Gift 🎁\n\nكود المنتج: ${code}\nالمنتج: ${p.name}\nالقسم: ${p.category||'-'}\nاللون المختار: ${selectedColors[key]||'-'}\nالوصف: ${p.desc||'-'}\nالسعر: ${p.price} جنيه\nصورة المنتج: ${selectedImgs[key]||p.img}`;
 window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
 }
 </script>
