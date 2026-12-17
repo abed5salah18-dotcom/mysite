@@ -32,11 +32,14 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 .badge{position:absolute;top:8px;left:8px;background:#FFD700;color:#c00000;padding:5px 8px;border-radius:20px;font-weight:bold;font-size:12px;z-index:2}
 .card button.order{background:#c00000;color:white;border:0;padding:10px 6px;border-radius:11px;font-weight:bold;width:92%;margin:4px;cursor:pointer;font-size:13px}
 .card button.cart{background:#FFD700;color:#c00000;border:0;padding:10px 6px;border-radius:11px;font-weight:bold;width:92%;margin:4px;cursor:pointer;font-size:13px}
+.card button.disabledBtn{background:#ddd;color:#888;border:0;padding:10px 6px;border-radius:11px;font-weight:bold;width:92%;margin:4px;cursor:not-allowed;font-size:13px}
 .card a{display:block;background:#25D366;color:white;padding:9px 4px;margin:5px 8px;border-radius:11px;text-decoration:none;font-weight:bold;font-size:12px;cursor:pointer}
+.card a.disabledLink{background:#ddd;color:#888;cursor:not-allowed}
 .colors{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:6px}
 .colorBtn{background:white;color:#333;border:2px solid #ddd;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold;cursor:pointer}
 .colorBtn.active{background:#c00000;color:white;border-color:#FFD700}
-.colorBtn.finished{background:#fff5f5;color:#c00000;border-color:#ff4757;cursor:pointer}
+.colorBtn.finished{background:#fff5f5;color:#c00000;border-color:#ff4757}
+.colorBtn.finished.active{background:#c00000;color:white}
 .footer{background:#1a1a1a;color:white;text-align:center;padding:20px}.footer b{color:#FFD700}
 #cartBtn{position:fixed;bottom:15px;right:15px;left:15px;background:#c00000;color:white;border:3px solid #FFD700;padding:14px;border-radius:18px;font-weight:bold;font-size:17px;cursor:pointer;z-index:900;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .modal{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.7);z-index:999;overflow:auto}
@@ -149,10 +152,10 @@ keys.forEach(key=>{
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 let colors=parseColors(p);
 if(colors.length&&!colors.find(c=>c.name==selectedColors[key])){
-let first=colors[0];
-selectedColors[key]=first.name;
-selectedImgs[key]=first.img||p.img;
-selectedFinished[key]=first.finished;
+let firstAvailable=colors.find(c=>!c.finished)||colors[0];
+selectedColors[key]=firstAvailable.name;
+selectedImgs[key]=firstAvailable.img||p.img;
+selectedFinished[key]=firstAvailable.finished;
 }
 let mainImg=selectedImgs[key]||p.img;
 let isFinished=!!selectedFinished[key];
@@ -161,7 +164,10 @@ let thumbsHtml=gallery.length>1?'<div class="thumbs">'+gallery.map(g=>`<div clas
 let disc='';let priceHtml=`<p class="new">${p.price} جنيه</p>`;
 if(p.oldPrice&&Number(p.oldPrice)>Number(p.price)){let per=Math.round((1-p.price/p.oldPrice)*100);disc=`<div class="badge">🔥 خصم ${per}%</div>`;priceHtml=`<p><span class="old">${p.oldPrice} جنيه</span> <span class="new">${p.price} جنيه</span></p>`;}
 let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:12px;margin:4px">🎨 اختار اللون:</p><div class="colors">'+colors.map(c=>`<button class="colorBtn ${c.finished?'finished':''} ${selectedColors[key]==c.name?'active':''}" onclick="chooseColor('${key}','${c.name}')">${c.finished?'🚫 ':''}${c.name}${c.finished?' - سيتوفر قريبا':''}</button>`).join('')+'</div>':'';
-grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}<button class="cart" onclick="addToCart('${key}','${code}')">🛒 ضيف للسلة</button><button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب لوحده</button><a onclick="quickOrder('${key}','${code}')">💬 واتساب 01509001114</a></div>`;
+let buttonsHtml=isFinished
+?`<button class="disabledBtn" disabled>🚫 سيتوفر قريبا</button><button class="disabledBtn" disabled>اختار لون متوفر عشان تطلب</button><a class="disabledLink">💬 واتساب 01509001114</a>`
+:`<button class="cart" onclick="addToCart('${key}','${code}')">🛒 ضيف للسلة</button><button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب لوحده</button><a onclick="quickOrder('${key}','${code}')">💬 واتساب 01509001114</a>`;
+grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}${priceHtml}${buttonsHtml}</div>`;
 });
 }
 function chooseColor(key,name){
@@ -171,14 +177,13 @@ selectedColors[key]=name;
 selectedFinished[key]=c.finished;
 if(c.img)selectedImgs[key]=c.img;
 render();
-if(c.finished)alert('اللون '+name+' سيتوفر قريبا 🚫');
 }
 function saveCart(){localStorage.setItem('aboodCart',JSON.stringify(cart));updateCartBtn();}
 function cartCount(){return cart.reduce((s,i)=>s+i.qty,0);}
 function cartSum(){return cart.reduce((s,i)=>s+Number(i.price)*i.qty,0);}
 function updateCartBtn(){cartBtn.innerText='🛒 السلة ('+cartCount()+') - المجموع '+cartSum()+' جنيه';}
 function addToCart(key,code){
-if(selectedFinished[key]){alert('سيتوفر قريبا 🚫 اختار لون او صورة تانية');return;}
+if(selectedFinished[key])return;
 let p=products[key];let color=selectedColors[key]||'';
 let found=cart.find(i=>i.key==key&&i.color==color&&i.img==(selectedImgs[key]||p.img));
 if(found)found.qty++;
@@ -205,7 +210,7 @@ cart=[];saveCart();cartBox.style.display='none';
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');
 }
 function openOrder(key,code){
-if(selectedFinished[key]){alert('سيتوفر قريبا 🚫 اختار لون او صورة تانية');return;}
+if(selectedFinished[key])return;
 selected=products[key];selected._key=key;selectedCode=code;
 orderImg.src=selectedImgs[key]||selected.img;
 orderTitle.innerText=selected.name;orderDesc.innerText=selected.desc||'';
@@ -222,7 +227,7 @@ let msg=`أوردر جديد من Abood Gift 🎁\n\nكود المنتج: ${sele
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');closeOrder();
 }
 function quickOrder(key,code){
-if(selectedFinished[key]){alert('سيتوفر قريبا 🚫 اختار لون او صورة تانية');return;}
+if(selectedFinished[key])return;
 let p=products[key];
 let msg=`عايز اطلب من Abood Gift 🎁\n\nكود المنتج: ${code}\nالمنتج: ${p.name}\nالقسم: ${p.category||'-'}\nاللون المختار: ${selectedColors[key]||'-'}\nالوصف: ${p.desc||'-'}\nالسعر: ${p.price} جنيه\nصورة المنتج: ${selectedImgs[key]||p.img}`;
 window.open('https://wa.me/201509001114?text='+encodeURIComponent(msg),'_blank');
