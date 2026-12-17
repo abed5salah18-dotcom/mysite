@@ -34,6 +34,9 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .thumbWrap .finishBtn{padding:7px 2px;font-size:11px;background:#333;color:white}
 .thumbWrap.finished .finishBtn{background:#25D366}
 .finishedLabel{position:absolute;top:32px;right:0;left:0;background:rgba(192,0,0,.9);color:white;font-weight:bold;font-size:12px;padding:4px 0;transform:rotate(-8deg)}
+.catRow{display:flex;gap:8px;align-items:center;background:#fff5f5;border:2px solid #FFD700;border-radius:14px;padding:10px;margin:8px 0}
+.catRow b{flex:1;color:#c00000}
+.catRow button{width:auto;padding:9px 14px;margin:0;background:#ff4757;color:white;font-size:13px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:15px}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px}
 .card img{width:100%;height:110px;object-fit:contain;background:white}
@@ -57,6 +60,7 @@ label{font-weight:bold;font-size:14px}
 <button onclick="showSection('ordersSection')">📦 الأوردرات <span id="ordersCount"></span></button>
 <button onclick="showSection('productsSection')">🛍️ المنتجات</button>
 <button onclick="showSection('addSection')">➕ إضافة منتج</button>
+<button onclick="showSection('categoriesSection')">📂 الأقسام</button>
 <a class="view" href="index.html">👀 شوف المتجر</a>
 <button onclick="closeMenu()">❌ اقفل القايمة</button>
 </div>
@@ -67,12 +71,8 @@ label{font-weight:bold;font-size:14px}
 <h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
 <label>📂 القسم</label>
-<select id="pCategory" onchange="customCat.style.display=this.value=='__custom'?'block':'none'">
-<option value="">اختار القسم</option>
-<option>فوانيس</option><option>دبدوب</option><option>سجادة</option><option>طقم صلاة</option><option>ورد</option><option>بوكسات</option><option>هدايا</option><option>رمضان</option>
-<option value="__custom">قسم تاني...</option>
-</select>
-<input id="customCat" placeholder="اكتب اسم القسم" style="display:none">
+<select id="pCategory" onchange="customCat.style.display=this.value=='__custom'?'block':'none'"></select>
+<input id="customCat" placeholder="اكتب اسم القسم الجديد" style="display:none">
 <label>السعر قبل الخصم</label><input id="pOldPrice" type="number">
 <label>السعر بعد الخصم</label><input id="pPrice" type="number">
 <label>📸 الصورة الرئيسية من جهازك</label>
@@ -92,6 +92,15 @@ label{font-weight:bold;font-size:14px}
 <p id="status" style="text-align:center;font-weight:bold;color:#c00000"></p>
 </div>
 </div>
+<div id="categoriesSection" class="section">
+<div class="box">
+<h2 style="text-align:center;color:#c00000">📂 الأقسام</h2>
+<input id="newCat" placeholder="اكتب اسم قسم جديد، مثال: عيد ميلاد">
+<button class="btn-add" onclick="addCategory()">➕ اضافة القسم</button>
+<p style="text-align:center;color:#555;font-size:13px">القسم هيظهر على طول في المتجر وفي اختيار القسم وانت بتضيف منتج</p>
+<div id="catsList"></div>
+</div>
+</div>
 <div id="ordersSection" class="section"><div id="ordersList"></div></div>
 <div id="productsSection" class="section">
 <h2 style="text-align:center;color:#c00000">🛍️ المنتجات الحالية</h2>
@@ -107,8 +116,42 @@ var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"a
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
-let products={},editingKey=null,galleryImages=[];
+var catsDb=firebase.database().ref('categories');
+let products={},categories={},editingKey=null,galleryImages=[];
+const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان'];
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
+function allCategories(){
+let cats=[...DEFAULT_CATS];
+Object.values(categories).forEach(c=>{if(c&&!cats.includes(c))cats.push(c);});
+Object.values(products).forEach(p=>{if(p.category&&!cats.includes(p.category))cats.push(p.category);});
+return cats;
+}
+function renderCategoryOptions(selected){
+let current=selected!==undefined?selected:pCategory.value;
+pCategory.innerHTML='<option value="">اختار القسم</option>'+allCategories().map(c=>`<option ${c==current?'selected':''}>${c}</option>`).join('')+'<option value="__custom">قسم جديد...</option>';
+if(current&&current!='__custom')pCategory.value=current;
+}
+function renderCatsList(){
+let savedKeys=Object.keys(categories);
+catsList.innerHTML='<h3 style="color:#c00000">الأقسام الموجودة</h3>'+allCategories().map(c=>{
+let key=savedKeys.find(k=>categories[k]==c);
+let inProducts=Object.values(products).some(p=>p.category==c);
+return `<div class="catRow"><b>📂 ${c}</b>${key?`<button onclick="deleteCategory('${key}','${c}')">🗑️ مسح</button>`:inProducts?'<span style="font-size:12px;color:#888">فيه منتجات</span>':'<span style="font-size:12px;color:#888">أساسي</span>'}</div>`;
+}).join('');
+}
+async function addCategory(){
+let name=newCat.value.trim();
+if(!name){alert('اكتب اسم القسم الاول');return;}
+if(allCategories().includes(name)){alert('القسم ده موجود already');return;}
+await catsDb.push(name);
+newCat.value='';
+alert('اتضاف قسم '+name+' ✅');
+}
+function deleteCategory(key,name){
+if(Object.values(products).some(p=>p.category==name)){alert('القسم ده فيه منتجات، غير قسم المنتجات الاول او امسحها');return;}
+if(confirm('تمسح قسم '+name+'؟'))catsDb.child(key).remove();
+}
+catsDb.on('value',snap=>{categories=snap.val()||{};renderCategoryOptions();renderCatsList();});
 ordersDb.on('value',snap=>{
 let data=snap.val()||{};let keys=Object.keys(data).reverse();
 ordersCount.innerText=keys.length?'('+keys.length+')':'';
@@ -125,7 +168,7 @@ galleryPreview.innerHTML=galleryImages.map((g,i)=>`
 <div class="thumbWrap ${g.finished?'finished':''}">
 <img src="${g.url}">
 ${g.finished?'<div class="finishedLabel">🚫 سيتوفر قريبا</div>':''}
-<button class="delBtn" title="شيل الصورة دي" onclick="removeGalleryImage(${i})">❌</button>
+<button class="delBtn" onclick="removeGalleryImage(${i})">❌</button>
 <button class="finishBtn" onclick="toggleFinished(${i})">${g.finished?'✅ رجعها':'🚫 سيتوفر قريبا'}</button>
 </div>`).join('');
 }
@@ -140,7 +183,7 @@ div.innerHTML=`<div><select class="cSelect" onchange="this.nextElementSibling.st
 <button onclick="this.parentElement.remove()">🗑️</button>`;
 colorsBox.appendChild(div);
 }
-addColorRow();
+addColorRow();renderCategoryOptions('');
 async function uploadFile(file){
 let fd=new FormData();fd.append('file',file);fd.append('upload_preset','store-upload');
 let r=await fetch('https://api.cloudinary.com/v1_1/y4ierouo/image/upload',{method:'POST',body:fd});
@@ -149,7 +192,7 @@ if(!j.secure_url)throw new Error(j.error?j.error.message:'الرفع فشل');
 return j.secure_url;
 }
 db.on('value',snap=>{
-products=snap.val()||{};list.innerHTML='';
+products=snap.val()||{};list.innerHTML='';renderCategoryOptions();renderCatsList();
 Object.keys(products).forEach(key=>{let p=products[key];
 list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
 });
@@ -175,6 +218,7 @@ if(f)img=await uploadFile(f);
 colorParts.push(n+'|'+img+(r.querySelector('.cHidden').checked?'|hidden':''));
 }
 let category=pCategory.value=='__custom'?customCat.value.trim():pCategory.value;
+if(category&&!allCategories().includes(category))await catsDb.push(category);
 let data={name:pName.value.trim(),category:category,price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),img:mainImg,gallery:galleryParts.join(','),desc:pDesc.value.trim(),colors:colorParts.join(', ')};
 if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر واختار صورة رئيسية');saveBtn.disabled=false;status.innerText='';return;}
 if(editingKey)await db.child(editingKey).update(data);else await db.push(data);
@@ -186,10 +230,7 @@ function editProduct(key){
 let p=products[key];editingKey=key;
 galleryImages=p.gallery?p.gallery.split(',').filter(Boolean).map(s=>{let a=s.trim().split('|');return{url:a[0],finished:a[1]=='finished'};}):[];
 pName.value=p.name||'';pPrice.value=p.price||'';pOldPrice.value=p.oldPrice||'';pImg.value=p.img||'';pDesc.value=p.desc||'';
-let cats=[...pCategory.options].map(o=>o.value);
-if(p.category&&cats.includes(p.category)){pCategory.value=p.category;customCat.style.display='none';}
-else if(p.category){pCategory.value='__custom';customCat.value=p.category;customCat.style.display='block';}
-else pCategory.value='';
+renderCategoryOptions(p.category||'');customCat.style.display='none';customCat.value='';
 mainPreview.src=p.img;mainPreview.style.display=p.img?'block':'none';
 removeMainBtn.style.display=p.img?'block':'none';
 pFile.value='';pGallery.value='';renderGallery();
@@ -202,7 +243,7 @@ showSection('addSection');
 function cancelEdit(){
 editingKey=null;galleryImages=[];
 ['pName','pPrice','pOldPrice','pImg','pDesc','customCat'].forEach(id=>document.getElementById(id).value='');
-pCategory.value='';customCat.style.display='none';
+renderCategoryOptions('');customCat.style.display='none';
 pFile.value='';pGallery.value='';galleryPreview.innerHTML='';
 mainPreview.style.display='none';removeMainBtn.style.display='none';
 colorsBox.innerHTML='';addColorRow();
