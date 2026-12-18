@@ -34,13 +34,25 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .thumbWrap .finishBtn{padding:7px 2px;font-size:11px;background:#333;color:white}
 .thumbWrap.finished .finishBtn{background:#25D366}
 .finishedLabel{position:absolute;top:32px;right:0;left:0;background:rgba(192,0,0,.9);color:white;font-weight:bold;font-size:12px;padding:4px 0;transform:rotate(-8deg)}
-.catRow{display:flex;gap:8px;align-items:center;background:#fff5f5;border:2px solid #FFD700;border-radius:14px;padding:10px;margin:8px 0}
-.catRow b{flex:1;color:#c00000}
-.catRow button{width:auto;padding:9px 14px;margin:0;background:#ff4757;color:white;font-size:13px}
+.catRow{background:#fff5f5;border:2px solid #FFD700;border-radius:14px;padding:10px;margin:8px 0}
+.catRow.hiddenCat{opacity:.55;border-color:#ccc}
+.catRow b{color:#c00000;font-size:16px}
+.catBtns{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.catBtns button{width:auto;flex:1;padding:9px 4px;margin:0;font-size:12px}
+.catBtns .bEdit{background:#FFD700;color:#c00000}
+.catBtns .bHide{background:#333;color:white}
+.catBtns .bShow{background:#25D366;color:white}
+.catBtns .bMove{background:white;color:#c00000;border:2px solid #FFD700}
+.catBtns .bDel{background:#ff4757;color:white}
 .searchBox{background:white;border:3px solid #FFD700;border-radius:18px;padding:12px;margin-top:15px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
 #adminCats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .adminCatBtn{width:auto;background:white;color:#c00000;border:2px solid #FFD700;padding:9px 15px;border-radius:22px;font-size:14px;margin:0}
 .adminCatBtn.active{background:#c00000;color:white}
+#bgPreview{height:150px;border-radius:18px;border:3px solid #FFD700;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#c00000;font-size:20px;text-shadow:0 1px 5px white;margin:10px 0;background:#fff5f5;background-size:cover;background-position:center;text-align:center;padding:10px}
+.bgPresets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.bgPresets button{height:65px;margin:0;color:white;text-shadow:0 1px 4px rgba(0,0,0,.6);font-size:13px;border:2px solid #FFD700}
+#bgColor{height:60px;padding:5px;cursor:pointer}
+#storeNameInput{font-size:20px;font-weight:bold;text-align:center;color:#c00000;border:3px solid #FFD700}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:15px}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px}
 .card img{width:100%;height:110px;object-fit:contain;background:white}
@@ -57,17 +69,54 @@ label{font-weight:bold;font-size:14px}
 </style>
 </head>
 <body>
-<div class="header"><button id="menuBtn" onclick="openMenu()">☰</button><h1>🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
+<div class="header"><button id="menuBtn" onclick="openMenu()">☰</button><h1 id="adminStoreName">🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
 <div id="overlay" onclick="closeMenu()"></div>
 <div id="drawer"><h3>القايمة</h3>
 <button onclick="showSection('ordersSection')">📦 الأوردرات <span id="ordersCount"></span></button>
 <button onclick="showSection('productsSection')">🛍️ المنتجات والأقسام</button>
 <button onclick="showSection('addSection')">➕ إضافة منتج</button>
-<button onclick="showSection('categoriesSection')">📂 الأقسام والتغليف</button>
+<button onclick="showSection('categoriesSection')">📂 التحكم في الأقسام والتغليف</button>
+<button onclick="showSection('backgroundSection')">🎨 اسم وخلفية المتجر</button>
 <a class="view" href="index.html">👀 شوف المتجر</a>
 <button onclick="closeMenu()">❌ اقفل القايمة</button></div>
 <div class="box" id="loginBox"><h2 style="text-align:center;color:#c00000">🔒 دخول الادمن</h2><input id="passInput" type="password" placeholder="اكتب الباسورد"><button class="btn-add" onclick="login()">دخول ✅</button><p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p></div>
 <div id="adminArea">
+<div id="backgroundSection" class="section">
+<div class="box">
+<h2 style="text-align:center;color:#c00000">🏪 اسم المتجر</h2>
+<label>اكتب اسم المتجر زي ما عايز العميل يشوفه</label>
+<input id="storeNameInput" placeholder="مثال: Abood Gift">
+<button class="btn-add" onclick="saveStoreName()">حفظ اسم المتجر ✅</button>
+<p id="storeNameMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
+</div>
+<div class="box">
+<h2 style="text-align:center;color:#c00000">🎨 خلفية المتجر</h2>
+<p style="text-align:center;color:#777;font-size:13px">اختار شكل الخلفية اللي العميل يشوفها</p>
+<div id="bgPreview">🎁 Abood Gift</div>
+<label>🌈 خلفيات جاهزة</label>
+<div class="bgPresets">
+<button style="background:#fff5f5;color:#c00000" onclick="saveBackground('color','#fff5f5')">الوردي الأصلي</button>
+<button style="background:linear-gradient(135deg,#fff5f5,#ffe5e5,#fff3cd)" onclick="saveBackground('gradient','linear-gradient(135deg,#fff5f5,#ffe5e5,#fff3cd)')">أحمر ودهبي</button>
+<button style="background:linear-gradient(135deg,#fdfbfb,#ebedee)" onclick="saveBackground('gradient','linear-gradient(135deg,#fdfbfb,#ebedee)')">أبيض شيك</button>
+<button style="background:linear-gradient(135deg,#1a1a1a,#3d0000)" onclick="saveBackground('gradient','linear-gradient(135deg,#1a1a1a,#3d0000)')">أسود فخم</button>
+<button style="background:linear-gradient(135deg,#ffe0ec,#ffc2d4,#fff0f3)" onclick="saveBackground('gradient','linear-gradient(135deg,#ffe0ec,#ffc2d4,#fff0f3)')">بينك</button>
+<button style="background:linear-gradient(135deg,#e0f7fa,#b2ebf2,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#e0f7fa,#b2ebf2,#fff)')">سماوي</button>
+<button style="background:linear-gradient(135deg,#f3e8ff,#e9d5ff,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#f3e8ff,#e9d5ff,#fff)')">موف</button>
+<button style="background:linear-gradient(135deg,#fff8e1,#ffecb3,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#fff8e1,#ffecb3,#fff)')">دهبي فاتح</button>
+<button style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#e8f5e9,#c8e6c9,#fff)')">أخضر هادي</button>
+</div>
+<label>🎨 او اختار لون بنفسك</label>
+<input id="bgColor" type="color" value="#fff5f5">
+<button class="btn-add" onclick="saveBackground('color',bgColor.value)">حفظ اللون ده ✅</button>
+<label>🖼️ او ارفع صورة خلفية من جهازك</label>
+<input id="bgFile" type="file" accept="image/*">
+<button class="btn-done" id="bgUploadBtn" onclick="uploadBackground()">رفع الصورة وحفظها ✅</button>
+<input id="bgUrl" placeholder="او حط لينك صورة خلفية">
+<button class="btn-edit" onclick="saveBackgroundUrl()">حفظ لينك الصورة ✅</button>
+<button class="btn-del" onclick="saveBackground('color','#fff5f5')">رجع الخلفية الأصلية</button>
+<p id="bgMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
+</div>
+</div>
 <div id="addSection" class="section"><div class="box">
 <h2 id="formTitle" style="text-align:center;color:#c00000">➕ اضافة منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
@@ -96,7 +145,8 @@ label{font-weight:bold;font-size:14px}
 </div></div>
 <div id="categoriesSection" class="section">
 <div class="box">
-<h2 style="text-align:center;color:#c00000">📂 الأقسام</h2>
+<h2 style="text-align:center;color:#c00000">📂 التحكم في الأقسام</h2>
+<p style="text-align:center;color:#777;font-size:13px">غير الاسم، اخفي، رتب، او امسح أي قسم</p>
 <input id="newCat" placeholder="اكتب اسم قسم جديد، مثال: شوكولاتة">
 <button class="btn-add" onclick="addCategory()">➕ اضافة القسم</button>
 <div id="catsList"></div>
@@ -138,18 +188,68 @@ settingsDb.on('value',snap=>{
 let s=snap.val()||{};let fee=s.boxFee!==undefined?s.boxFee:50;
 boxFeeInput.value=fee;
 boxFeeMsg.innerText='تسعيرة التغليف الحالية: '+feeLabel(fee);
+let name=s.storeName||'Abood Gift';
+storeNameInput.value=name;
+adminStoreName.innerText='🎁 '+name+' 🎁';
+document.title=name+' - Admin';
+storeNameMsg.innerText='اسم المتجر الحالي: '+name;
+let type=s.bgType||'color',value=s.bgValue||'#fff5f5';
+bgPreview.style.background=type=='image'?'url('+value+') center/cover':value;
+bgPreview.innerText='🎁 '+name;
+bgMsg.innerText='الخلفية الحالية شغالة في المتجر ✅';
+if(type=='color'&&value.startsWith('#'))bgColor.value=value;
+if(type=='image')bgUrl.value=value;
 });
+async function saveStoreName(){
+let name=storeNameInput.value.trim();
+if(!name){alert('اكتب اسم المتجر الاول');return;}
+await settingsDb.update({storeName:name});
+alert('اتغير اسم المتجر لـ '+name+' ✅');
+}
+async function saveBackground(type,value){
+await settingsDb.update({bgType:type,bgValue:value});
+alert('اتغيرت خلفية المتجر ✅ افتح المتجر شوفها');
+}
+function saveBackgroundUrl(){
+let url=bgUrl.value.trim();
+if(!url){alert('حط لينك الصورة الاول');return;}
+saveBackground('image',url);
+}
+async function uploadBackground(){
+if(!bgFile.files[0]){alert('اختار صورة الاول');return;}
+try{
+bgUploadBtn.disabled=true;bgMsg.innerText='⏳ جاري رفع الصورة...';
+let url=await uploadFile(bgFile.files[0]);
+await saveBackground('image',url);
+}catch(e){alert('حصلت مشكلة في الرفع: '+e.message);}
+bgUploadBtn.disabled=false;
+}
 async function saveBoxFee(){
 let fee=boxFeeInput.value.trim();
 if(!fee){alert('اكتب تسعيرة التغليف الاول');return;}
 await settingsDb.update({boxFee:fee});
 alert('اتحفظت تسعيرة التغليف: '+feeLabel(fee)+' ✅');
 }
-function allCategories(){
-let cats=[...DEFAULT_CATS];
-Object.values(categories).forEach(c=>{if(c&&!cats.includes(c))cats.push(c);});
-Object.values(products).forEach(p=>{if(p.category&&!cats.includes(p.category))cats.push(p.category);});
-return cats;
+function catList(){
+let map={};
+DEFAULT_CATS.forEach((name,i)=>map[name]={key:null,name:name,hidden:false,order:i});
+Object.keys(categories).forEach(key=>{
+let c=categories[key];
+let name=typeof c=='string'?c:c.name;
+if(!name)return;
+map[name]={key:key,name:name,hidden:typeof c=='object'&&!!c.hidden,order:typeof c=='object'&&c.order!==undefined?Number(c.order):(map[name]?map[name].order:999)};
+});
+Object.values(products).forEach(p=>{
+if(p.category&&!map[p.category])map[p.category]={key:null,name:p.category,hidden:false,order:999};
+});
+return Object.values(map).sort((a,b)=>a.order-b.order);
+}
+function allCategories(){return catList().map(c=>c.name);}
+async function ensureCat(name){
+let found=catList().find(c=>c.name==name);
+if(found&&found.key)return found;
+let ref=await catsDb.push({name:name,hidden:false,order:found?found.order:999});
+return{key:ref.key,name:name,hidden:false,order:found?found.order:999};
 }
 function renderCategoryOptions(selected){
 let current=selected!==undefined?selected:pCategory.value;
@@ -157,12 +257,61 @@ pCategory.innerHTML='<option value="">اختار القسم</option>'+allCategor
 if(current&&current!='__custom')pCategory.value=current;
 }
 function renderCatsList(){
-let savedKeys=Object.keys(categories);
-catsList.innerHTML='<h3 style="color:#c00000">الأقسام الموجودة</h3>'+allCategories().map(c=>{
-let key=savedKeys.find(k=>categories[k]==c);
-let count=Object.values(products).filter(p=>p.category==c).length;
-return `<div class="catRow"><b>📂 ${c} <span style="color:#888;font-size:12px">(${count} منتج)</span></b>${key?`<button onclick="deleteCategory('${key}','${c}')">🗑️ مسح</button>`:count?'<span style="font-size:12px;color:#888">فيه منتجات</span>':'<span style="font-size:12px;color:#888">أساسي</span>'}</div>`;
+catsList.innerHTML='<h3 style="color:#c00000">الأقسام الموجودة</h3>'+catList().map(c=>{
+let count=Object.values(products).filter(p=>p.category==c.name).length;
+return `<div class="catRow ${c.hidden?'hiddenCat':''}"><b>📂 ${c.name}</b> <span style="color:#888;font-size:12px">(${count} منتج)${c.hidden?' - مخفي من المتجر 🙈':''}</span>
+<div class="catBtns">
+<button class="bMove" onclick="moveCategory('${c.name}',-1)">⬆️</button>
+<button class="bMove" onclick="moveCategory('${c.name}',1)">⬇️</button>
+<button class="bEdit" onclick="renameCategory('${c.name}')">✏️ الاسم</button>
+<button class="${c.hidden?'bShow':'bHide'}" onclick="toggleCategory('${c.name}')">${c.hidden?'👁️ اظهر':'🙈 اخفي'}</button>
+<button class="bDel" onclick="deleteCategory('${c.name}')">🗑️ مسح</button>
+</div></div>`;
 }).join('');
+}
+async function addCategory(){
+let name=newCat.value.trim();
+if(!name){alert('اكتب اسم القسم الاول');return;}
+if(allCategories().includes(name)){alert('القسم ده موجود');return;}
+await catsDb.push({name:name,hidden:false,order:catList().length});
+newCat.value='';alert('اتضاف قسم '+name+' ✅');
+}
+async function renameCategory(oldName){
+let newName=prompt('اكتب الاسم الجديد للقسم:',oldName);
+if(!newName||newName.trim()==oldName)return;
+newName=newName.trim();
+if(allCategories().includes(newName)){alert('في قسم بنفس الاسم ده');return;}
+let entry=await ensureCat(oldName);
+await catsDb.child(entry.key).update({name:newName});
+for(let key in products){
+if(products[key].category==oldName)await db.child(key).update({category:newName});
+}
+if(adminCat==oldName)adminCat=newName;
+alert('اتغير اسم القسم لـ '+newName+' ✅');
+}
+async function toggleCategory(name){
+let entry=await ensureCat(name);
+let current=catList().find(c=>c.name==name);
+await catsDb.child(entry.key).update({hidden:!(current&&current.hidden)});
+}
+async function moveCategory(name,dir){
+let list=catList();
+let idx=list.findIndex(c=>c.name==name);
+let other=idx+dir;
+if(other<0||other>=list.length)return;
+let tmp=list[idx];list[idx]=list[other];list[other]=tmp;
+for(let i=0;i<list.length;i++){
+let entry=await ensureCat(list[i].name);
+await catsDb.child(entry.key).update({order:i});
+}
+}
+async function deleteCategory(name){
+let count=Object.values(products).filter(p=>p.category==name).length;
+if(count){alert('القسم ده فيه '+count+' منتج، انقلهم لقسم تاني الاول او اخفيه');return;}
+if(!confirm('تمسح قسم '+name+' نهائي؟'))return;
+let entry=await ensureCat(name);
+await catsDb.child(entry.key).remove();
+if(DEFAULT_CATS.includes(name))alert('ده قسم أساسي، هيظهر تاني في الأدمن بس مش هيظهر للعميل غير لو فيه منتجات. لو عايز تخفيه دوس 🙈 اخفي');
 }
 function renderAdminCats(){
 let cats=['الكل',...allCategories().filter(c=>Object.values(products).some(p=>p.category==c))];
@@ -182,16 +331,6 @@ return inCat&&inSearch;
 list.innerHTML=keys.length?'':'<p style="text-align:center;grid-column:1/-1">مفيش منتجات مطابقة للبحث</p>';
 keys.forEach(key=>{let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'} - ${code}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'📦 باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
-}
-async function addCategory(){
-let name=newCat.value.trim();
-if(!name){alert('اكتب اسم القسم الاول');return;}
-if(allCategories().includes(name)){alert('القسم ده موجود');return;}
-await catsDb.push(name);newCat.value='';alert('اتضاف قسم '+name+' ✅');
-}
-function deleteCategory(key,name){
-if(Object.values(products).some(p=>p.category==name)){alert('القسم ده فيه منتجات');return;}
-if(confirm('تمسح قسم '+name+'؟'))catsDb.child(key).remove();
 }
 catsDb.on('value',snap=>{categories=snap.val()||{};renderCategoryOptions();renderCatsList();renderAdminCats();});
 ordersDb.on('value',snap=>{
@@ -257,7 +396,7 @@ if(f)img=await uploadFile(f);
 colorParts.push(n+'|'+img+'|'+(r.querySelector('.cHidden').checked?'hidden':''));
 }
 let category=pCategory.value=='__custom'?customCat.value.trim():pCategory.value;
-if(category&&!allCategories().includes(category))await catsDb.push(category);
+if(category&&!allCategories().includes(category))await catsDb.push({name:category,hidden:false,order:catList().length});
 let data={name:pName.value.trim(),category:category,price:pPrice.value.trim(),oldPrice:pOldPrice.value.trim()||pPrice.value.trim(),stock:pStock.value.trim(),img:mainImg,gallery:galleryParts.join(','),desc:pDesc.value.trim(),colors:colorParts.join(', ')};
 if(!data.name||!data.price||!data.img){alert('اكتب الاسم والسعر واختار صورة رئيسية');saveBtn.disabled=false;status.innerText='';return;}
 if(editingKey)await db.child(editingKey).update(data);else await db.push(data);
