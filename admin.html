@@ -5,20 +5,24 @@
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <style>
-:root{--primary:#c00000;--accent:#FFD700;--dark:#131921;--dark2:#232f3e}
+:root{--dark:#131921;--dark2:#232f3e}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#eaeded;padding:12px;padding-bottom:30px;color:#0f1111}
-.header{background:var(--dark);color:white;text-align:center;padding:18px 10px;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
-.header h1{margin:0;font-size:26px}
-.header p{margin:5px 0 0;color:#febd69;font-weight:bold}
-#nav{display:none;position:sticky;top:8px;z-index:500;gap:7px;overflow-x:auto;padding:10px;background:white;border-radius:16px;margin-top:10px;box-shadow:0 4px 18px rgba(0,0,0,.1)}
-#nav button{width:auto;white-space:nowrap;background:#f0f2f2;color:#0f1111;border:1px solid #d5d9d9;padding:10px 15px;border-radius:25px;font-size:14px;margin:0}
-#nav button.active{background:#febd69;color:#0f1111;border-color:#f3a847}
-.box{background:white;padding:16px;border-radius:16px;margin-top:14px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.box h2{margin-top:0}
-input,textarea,select{width:100%;padding:12px;margin:6px 0;border:1px solid #a6a6a6;border-radius:10px;font-size:16px;background:white}
+body{margin:0;font-family:Arial;background:#eaeded;padding:10px;padding-bottom:92px;color:#0f1111}
+.header{position:sticky;top:0;z-index:600;background:var(--dark);color:white;text-align:center;padding:13px 10px;border-radius:0 0 16px 16px;margin:-10px -10px 0;box-shadow:0 3px 14px rgba(0,0,0,.25)}
+.header h1{margin:0;font-size:20px}
+.header p{margin:3px 0 0;color:#febd69;font-weight:bold;font-size:12px}
+#nav{display:none;position:fixed;bottom:0;right:0;left:0;z-index:700;background:white;border-top:1px solid #d5d9d9;box-shadow:0 -3px 16px rgba(0,0,0,.14);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+#nav button{flex:1;background:transparent;color:#565959;border:0;padding:5px 2px;border-radius:12px;font-size:11px;margin:0;line-height:1.25}
+#nav button .ic{display:block;font-size:21px}
+#nav button.active{background:#fef8e7;color:#b12704}
+.moreBtn{display:flex;align-items:center;gap:12px;width:100%;background:white;border:0;border-bottom:1px solid #f0f2f2;padding:16px 8px;font-size:16px;text-align:right;margin:0;border-radius:0}
+.moreBtn .ic{font-size:23px;width:34px;text-align:center}
+.moreBtn .arrow{margin-right:auto;color:#888}
+.box{background:white;padding:14px;border-radius:14px;margin-top:12px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.box h2{margin:0 0 10px;font-size:18px}
+input,textarea,select{width:100%;padding:11px;margin:5px 0;border:1px solid #a6a6a6;border-radius:10px;font-size:15px;background:white}
 input:focus,textarea:focus,select:focus{outline:3px solid #c8f3fa;border-color:#007185}
-button{width:100%;padding:13px;border:0;border-radius:25px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:6px}
+button{width:100%;padding:12px;border:0;border-radius:25px;font-weight:bold;font-size:15px;cursor:pointer;margin-top:6px}
 .btn-add{background:#ffd814;color:#0f1111;border:1px solid #fcd200}
 .btn-del{background:#ff4757;color:white}
 .btn-edit{background:#febd69;color:#0f1111}
@@ -26,85 +30,73 @@ button{width:100%;padding:13px;border:0;border-radius:25px;font-weight:bold;font
 .btn-cancel{background:#333;color:white;display:none}
 .btn-done{background:#25D366;color:white}
 .btn-remove-img{background:#ff4757;color:white;padding:9px;font-size:13px;display:none}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
-@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
-.stat{background:white;border-radius:16px;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08);border-top:5px solid #febd69}
-.stat .icon{font-size:28px}
-.stat b{display:block;font-size:22px;color:#b12704;margin:5px 0}
-.stat span{color:#565959;font-size:12px}
-.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.quick button{height:70px;background:#fef8e7;color:#0f1111;border:1px solid #f3a847;font-size:15px;border-radius:16px}
-.alertItem{background:#fff3cd;border:1px solid #f3a847;border-radius:12px;padding:11px;margin:8px 0;font-weight:bold;color:#7a5b00}
-.toggleRow{display:flex;align-items:center;justify-content:space-between;background:#f7fafa;border:1px solid #e3e6e6;border-radius:12px;padding:12px;margin:8px 0;font-weight:bold}
-.toggleRow input{width:24px;height:24px;margin:0}
-.colorRow{display:grid;grid-template-columns:100px 1fr 45px;gap:6px;align-items:start;background:#f7fafa;padding:8px;border-radius:12px;margin:6px 0}
-.colorRow button{padding:12px 0;background:#ff4757;color:white}
-.hideLabel{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:bold;color:#b12704;background:#ffe5e5;padding:8px;border-radius:10px;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px}
+.stat{background:white;border-radius:14px;padding:13px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);border-top:4px solid #febd69}
+.stat .icon{font-size:23px}
+.stat b{display:block;font-size:19px;color:#b12704;margin:3px 0}
+.stat span{color:#565959;font-size:11px}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.quick button{height:58px;background:#fef8e7;color:#0f1111;border:1px solid #f3a847;font-size:14px;border-radius:14px;margin:0}
+.alertItem{background:#fff3cd;border:1px solid #f3a847;border-radius:11px;padding:10px;margin:7px 0;font-weight:bold;color:#7a5b00;font-size:14px}
+.toggleRow{display:flex;align-items:center;justify-content:space-between;background:#f7fafa;border:1px solid #e3e6e6;border-radius:11px;padding:11px;margin:7px 0;font-weight:bold;font-size:14px}
+.toggleRow input{width:23px;height:23px;margin:0}
+.colorRow{display:grid;grid-template-columns:92px 1fr 40px;gap:6px;align-items:start;background:#f7fafa;padding:7px;border-radius:11px;margin:6px 0}
+.colorRow button{padding:11px 0;background:#ff4757;color:white}
+.hideLabel{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:bold;color:#b12704;background:#ffe5e5;padding:7px;border-radius:9px;margin-top:4px}
 .hideLabel input{width:auto;margin:0}
-.preview{width:100%;height:160px;object-fit:contain;background:white;border-radius:12px;display:none;margin:6px 0}
-.mini{width:70px;height:70px;object-fit:cover;border-radius:10px;display:none}
-.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
-.thumbWrap{position:relative;width:95px;text-align:center}
-.thumbWrap img{width:95px;height:95px;object-fit:cover;border-radius:10px}
+.preview{width:100%;height:150px;object-fit:contain;background:white;border-radius:11px;display:none;margin:6px 0}
+.mini{width:65px;height:65px;object-fit:cover;border-radius:9px;display:none}
+.thumbs{display:flex;gap:9px;flex-wrap:wrap;margin:6px 0}
+.thumbWrap{position:relative;width:88px;text-align:center}
+.thumbWrap img{width:88px;height:88px;object-fit:cover;border-radius:10px}
 .thumbWrap.finished img{opacity:.75}
-.thumbWrap .delBtn{position:absolute;top:-7px;left:-7px;width:28px;height:28px;padding:0;margin:0;background:#ff0000;color:white;border:2px solid white;border-radius:50%;font-size:14px}
+.thumbWrap .delBtn{position:absolute;top:-7px;left:-7px;width:27px;height:27px;padding:0;margin:0;background:#ff0000;color:white;border:2px solid white;border-radius:50%;font-size:13px}
 .thumbWrap .finishBtn{padding:7px 2px;font-size:11px;background:#333;color:white}
 .thumbWrap.finished .finishBtn{background:#25D366}
-.finishedLabel{position:absolute;top:32px;right:0;left:0;background:rgba(192,0,0,.9);color:white;font-weight:bold;font-size:12px;padding:4px 0;transform:rotate(-8deg)}
-.catRow{background:#f7fafa;border:1px solid #d5d9d9;border-radius:12px;padding:10px;margin:8px 0;word-break:break-all}
+.finishedLabel{position:absolute;top:30px;right:0;left:0;background:rgba(192,0,0,.9);color:white;font-weight:bold;font-size:11px;padding:4px 0;transform:rotate(-8deg)}
+.catRow{background:#f7fafa;border:1px solid #d5d9d9;border-radius:11px;padding:10px;margin:8px 0;word-break:break-all}
 .catRow.hiddenCat{opacity:.55}
-.catRow b{color:#b12704;font-size:16px}
+.catRow b{color:#b12704;font-size:15px}
 .catRow a{color:#007185;font-size:12px}
 .catBtns{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
-.catBtns button{width:auto;flex:1;padding:9px 4px;margin:0;font-size:12px}
+.catBtns button{width:auto;flex:1;padding:8px 3px;margin:0;font-size:11px}
 .catBtns .bEdit{background:#febd69;color:#0f1111}
 .catBtns .bHide{background:#333;color:white}
 .catBtns .bShow{background:#25D366;color:white}
 .catBtns .bMove{background:white;color:#0f1111;border:1px solid #d5d9d9}
 .catBtns .bDel{background:#ff4757;color:white}
-.searchBox{background:white;border:1px solid #d5d9d9;border-radius:16px;padding:12px;margin-top:15px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-#adminCats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
-.adminCatBtn{width:auto;background:white;color:#0f1111;border:1px solid #d5d9d9;padding:9px 15px;border-radius:22px;font-size:14px;margin:0}
+.searchBox{background:white;border-radius:14px;padding:12px;margin-top:12px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+#adminCats{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.adminCatBtn{width:auto;background:white;color:#0f1111;border:1px solid #d5d9d9;padding:8px 13px;border-radius:20px;font-size:13px;margin:0}
 .adminCatBtn.active{background:#febd69}
-#bgPreview{height:140px;border-radius:16px;border:2px solid #febd69;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#b12704;font-size:20px;text-shadow:0 1px 5px white;margin:10px 0;background:#fff5f5;background-size:cover;background-position:center;text-align:center;padding:10px}
-.bgPresets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.bgPresets button{height:60px;margin:0;color:white;text-shadow:0 1px 4px rgba(0,0,0,.6);font-size:13px;border:1px solid #d5d9d9;border-radius:12px}
-input[type=color]{height:55px;padding:5px;cursor:pointer}
-#storeNameInput{font-size:20px;font-weight:bold;text-align:center;color:#b12704;border:2px solid #febd69}
-#logoPreview{width:110px;height:110px;object-fit:contain;display:none;margin:8px auto;background:white;border-radius:16px;border:1px solid #d5d9d9}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:15px}
-.card{background:white;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.08);text-align:center;padding-bottom:10px;position:relative}
-.card img{width:100%;height:110px;object-fit:contain;background:white}
-.card h3{font-size:15px;margin:8px 4px 2px}
-.card button{width:90%;padding:9px;font-size:13px}
-.starBadge{position:absolute;top:8px;right:8px;background:#cc0c39;color:white;font-weight:bold;padding:5px 9px;border-radius:6px;font-size:12px}
+#bgPreview{height:120px;border-radius:14px;border:2px solid #febd69;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#b12704;font-size:19px;text-shadow:0 1px 5px white;margin:10px 0;background:#fff5f5;background-size:cover;background-position:center;text-align:center;padding:10px}
+.bgPresets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
+.bgPresets button{height:54px;margin:0;color:white;text-shadow:0 1px 4px rgba(0,0,0,.6);font-size:12px;border:1px solid #d5d9d9;border-radius:11px}
+input[type=color]{height:50px;padding:5px;cursor:pointer}
+#storeNameInput{font-size:19px;font-weight:bold;text-align:center;color:#b12704;border:2px solid #febd69}
+#logoPreview{width:100px;height:100px;object-fit:contain;display:none;margin:8px auto;background:white;border-radius:14px;border:1px solid #d5d9d9}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px}
+@media(min-width:750px){#list{grid-template-columns:repeat(4,1fr)}.stats{grid-template-columns:repeat(4,1fr)}}
+.card{background:white;border-radius:13px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07);text-align:center;padding-bottom:9px;position:relative}
+.card img{width:100%;height:105px;object-fit:contain;background:white}
+.card h3{font-size:14px;margin:7px 4px 2px}
+.card button{width:90%;padding:8px;font-size:12px}
+.starBadge{position:absolute;top:7px;right:7px;background:#cc0c39;color:white;font-weight:bold;padding:4px 8px;border-radius:6px;font-size:11px}
 .moveBtns{display:flex;gap:5px;padding:0 8px}
 .moveBtns button{flex:1;background:white;color:#0f1111;border:1px solid #d5d9d9}
-.order{background:white;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:15px;margin-top:15px;text-align:right}
-.order img{width:100%;height:160px;object-fit:contain;background:white;border-radius:12px}
-.order p{margin:6px 0}.order a{color:#007185;font-weight:bold}
+.order{background:white;border-radius:13px;box-shadow:0 2px 8px rgba(0,0,0,.07);padding:13px;margin-top:12px;text-align:right}
+.order img{width:100%;height:150px;object-fit:contain;background:white;border-radius:11px}
+.order p{margin:6px 0;font-size:14px}.order a{color:#007185;font-weight:bold}
 .statusSelect{border:2px solid #25D366;font-weight:bold;color:#075E54}
-.desc{color:#565959;font-size:12px;margin:2px}.new{color:#b12704;font-weight:bold;margin:4px}
-.stockTxt{color:#007600;font-weight:bold;font-size:12px;margin:3px}
-label{font-weight:bold;font-size:14px}
+.desc{color:#565959;font-size:11px;margin:2px}.new{color:#b12704;font-weight:bold;margin:4px}
+.stockTxt{color:#007600;font-weight:bold;font-size:11px;margin:3px}
+label{font-weight:bold;font-size:13px}
 #adminArea{display:none}.section{display:none}
 </style>
 </head>
 <body>
 <div class="header"><h1 id="adminStoreName">🎁 Abood Gift 🎁</h1><p>لوحة تحكم المتجر</p></div>
-<div id="nav">
-<button data-sec="dashboardSection" onclick="showSection('dashboardSection')">🏠 الرئيسية</button>
-<button data-sec="ordersSection" onclick="showSection('ordersSection')">📦 الأوردرات <span id="ordersCount"></span></button>
-<button data-sec="productsSection" onclick="showSection('productsSection')">🛍️ المنتجات</button>
-<button data-sec="addSection" onclick="showSection('addSection')">➕ منتج جديد</button>
-<button data-sec="categoriesSection" onclick="showSection('categoriesSection')">📂 الأقسام</button>
-<button data-sec="salesSection" onclick="showSection('salesSection')">🚚 التوصيل والخصم</button>
-<button data-sec="backgroundSection" onclick="showSection('backgroundSection')">🎨 شكل المتجر</button>
-<button data-sec="linksSection" onclick="showSection('linksSection')">🔗 لينكات البراند</button>
-<button data-sec="settingsSection" onclick="showSection('settingsSection')">⚙️ الاعدادات</button>
-<button onclick="location.href='index.html'">👀 المتجر</button>
-</div>
 <div class="box" id="loginBox"><h2 style="text-align:center">🔒 دخول الادمن</h2><input id="passInput" type="password" placeholder="اكتب الباسورد"><button class="btn-add" onclick="login()">دخول ✅</button><p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p></div>
 <div id="adminArea">
 <div id="dashboardSection" class="section">
@@ -114,34 +106,42 @@ label{font-weight:bold;font-size:14px}
 <div class="stat"><span class="icon">🛍️</span><b id="statProducts">0</b><span>منتج</span></div>
 <div class="stat"><span class="icon">⭐</span><b id="statFeatured">0</b><span>منتج مميز</span></div>
 </div>
-<div class="box"><h2>🔥 اكتر منتج بيتباع</h2><p id="topProduct" style="font-weight:bold;font-size:17px">لسه مفيش مبيعات</p></div>
+<div class="box"><h2>🔥 اكتر منتج بيتباع</h2><p id="topProduct" style="font-weight:bold">لسه مفيش مبيعات</p></div>
 <div class="box"><h2>⚠️ تنبيهات الكمية</h2><div id="lowStockList"></div></div>
 <div class="box"><h2>⚡ حاجات سريعة</h2><div class="quick">
-<button onclick="showSection('addSection')">➕ اضافة منتج</button>
-<button onclick="showSection('ordersSection')">📦 شوف الأوردرات</button>
-<button onclick="showSection('salesSection')">🎟️ اعمل كود خصم</button>
-<button onclick="showSection('backgroundSection')">🎨 غير شكل المتجر</button>
+<button onclick="showSection('addSection')">➕ منتج جديد</button>
+<button onclick="showSection('ordersSection')">📦 الأوردرات</button>
+<button onclick="showSection('salesSection')">🎟️ كود خصم</button>
+<button onclick="showSection('backgroundSection')">🎨 شكل المتجر</button>
 </div></div>
 </div>
+<div id="moreSection" class="section"><div class="box" style="padding:6px 14px">
+<button class="moreBtn" onclick="showSection('categoriesSection')"><span class="ic">📂</span> الأقسام <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="showSection('salesSection')"><span class="ic">🚚</span> التوصيل والخصم والتغليف <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="showSection('backgroundSection')"><span class="ic">🎨</span> شكل المتجر واللوجو <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="showSection('linksSection')"><span class="ic">🔗</span> لينكات البراند <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="showSection('settingsSection')"><span class="ic">⚙️</span> الاعدادات والباسورد <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="location.href='index.html'"><span class="ic">👀</span> شوف المتجر <span class="arrow">‹</span></button>
+</div></div>
 <div id="salesSection" class="section">
 <div class="box">
 <h2 style="text-align:center;color:#075E54">🎁 تسعيرة تغليف البوكس</h2>
-<label>اكتب رقم او كلام، مثال: 50 او حسب الطلب</label>
+<label>رقم او كلام، مثال: 50 او حسب الطلب</label>
 <input id="boxFeeInput" type="text" placeholder="مثال: حسب الطلب">
-<button class="btn-done" onclick="saveBoxFee()">حفظ تسعيرة التغليف ✅</button>
+<button class="btn-done" onclick="saveBoxFee()">حفظ ✅</button>
 <p id="boxFeeMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
 </div>
 <div class="box">
-<h2 style="text-align:center">🚚 مناطق ورسوم التوصيل</h2>
-<input id="areaName" placeholder="اسم المنطقة، مثال: المنصورة">
-<input id="areaFee" type="number" placeholder="رسوم التوصيل، مثال: 40">
+<h2 style="text-align:center">🚚 مناطق التوصيل</h2>
+<input id="areaName" placeholder="اسم المنطقة">
+<input id="areaFee" type="number" placeholder="رسوم التوصيل">
 <button class="btn-add" onclick="addArea()">➕ اضافة المنطقة</button>
 <div id="areasList"></div>
 </div>
 <div class="box">
 <h2 style="text-align:center">🎟️ أكواد الخصم</h2>
 <input id="couponCode" placeholder="الكود، مثال: ABOOD10">
-<input id="couponPercent" type="number" placeholder="نسبة الخصم %، مثال: 10">
+<input id="couponPercent" type="number" placeholder="نسبة الخصم %">
 <button class="btn-add" onclick="addCoupon()">➕ اضافة الكود</button>
 <div id="couponsList"></div>
 </div>
@@ -149,160 +149,165 @@ label{font-weight:bold;font-size:14px}
 <h2 style="text-align:center">💰 قواعد الأوردر</h2>
 <label>الحد الأدنى للأوردر (0 يعني مفيش)</label><input id="minOrderInput" type="number">
 <label>توصيل مجاني فوق مبلغ (0 يعني مفيش)</label><input id="freeDeliveryInput" type="number">
-<label>تنبيه الكمية لما توصل لكام او اقل</label><input id="lowStockInput" type="number">
+<label>تنبيه الكمية عند كام او اقل</label><input id="lowStockInput" type="number">
 <button class="btn-add" onclick="saveSalesSettings()">حفظ القواعد ✅</button>
 </div>
 </div>
 <div id="linksSection" class="section"><div class="box">
-<h2 style="text-align:center">🔗 لينكات صفحات البراند</h2>
+<h2 style="text-align:center">🔗 لينكات البراند</h2>
 <label>اسم الصفحة</label><input id="linkTitle" placeholder="مثال: صفحتنا على فيسبوك">
 <label>اللينك</label><input id="linkUrl" placeholder="https://facebook.com/...">
 <label>الأيقونة</label>
 <select id="linkIcon">
 <option value="📘">📘 فيسبوك</option><option value="📸">📸 انستجرام</option><option value="🎵">🎵 تيك توك</option>
 <option value="💬">💬 واتساب</option><option value="▶️">▶️ يوتيوب</option><option value="🐦">🐦 تويتر / X</option>
-<option value="🧵">🧵 ثريدز</option><option value="✈️">✈️ تليجرام</option><option value="📍">📍 العنوان على الخريطة</option><option value="🔗">🔗 لينك تاني</option>
+<option value="🧵">🧵 ثريدز</option><option value="✈️">✈️ تليجرام</option><option value="📍">📍 العنوان</option><option value="🔗">🔗 لينك تاني</option>
 </select>
 <button class="btn-add" onclick="addBrandLink()">➕ اضافة اللينك</button>
 <div id="linksList"></div>
 </div></div>
 <div id="settingsSection" class="section">
 <div class="box">
-<h2 style="text-align:center">👁️ اظهار واخفاء اقسام الواجهة</h2>
+<h2 style="text-align:center">👁️ اظهار واخفاء الواجهة</h2>
 <div class="toggleRow">⭐ المنتجات المميزة <input type="checkbox" id="showFeaturedInput"></div>
-<div class="toggleRow">🎁 زرار اعمل البوكس <input type="checkbox" id="showBoxInput"></div>
+<div class="toggleRow">🎁 زرار البوكس <input type="checkbox" id="showBoxInput"></div>
 <div class="toggleRow">🔍 البحث <input type="checkbox" id="showSearchInput"></div>
 <div class="toggleRow">📂 الأقسام <input type="checkbox" id="showCategoriesInput"></div>
 <div class="toggleRow">🔗 لينكات البراند <input type="checkbox" id="showLinksInput"></div>
-<button class="btn-add" onclick="saveVisibility()">حفظ الاظهار والاخفاء ✅</button>
+<button class="btn-add" onclick="saveVisibility()">حفظ ✅</button>
 </div>
 <div class="box">
 <h2 style="text-align:center">🛠️ وضع الصيانة</h2>
 <div class="toggleRow">قفل المتجر مؤقتا <input type="checkbox" id="maintenanceInput"></div>
-<label>رسالة الصيانة للعميل</label>
-<input id="maintenanceMsgInput" placeholder="مثال: بنجهزلكم حاجات جديدة، راجعين قريب 🎁">
+<label>رسالة الصيانة</label>
+<input id="maintenanceMsgInput" placeholder="بنجهزلكم حاجات جديدة، راجعين قريب 🎁">
 <button class="btn-del" onclick="saveMaintenance()">حفظ وضع الصيانة</button>
 </div>
 <div class="box">
-<h2 style="text-align:center">🔒 تغيير باسورد الأدمن</h2>
+<h2 style="text-align:center">🔒 تغيير الباسورد</h2>
 <label>الباسورد الحالي</label><input id="oldPass" type="password">
 <label>الباسورد الجديد</label><input id="newPass" type="password">
-<label>اكتب الباسورد الجديد تاني</label><input id="newPass2" type="password">
+<label>تأكيد الجديد</label><input id="newPass2" type="password">
 <button class="btn-del" onclick="changePassword()">تغيير الباسورد 🔒</button>
 </div>
 </div>
 <div id="backgroundSection" class="section">
 <div class="box">
-<h2 style="text-align:center">🏪 اسم وتخصيص المتجر</h2>
-<label>اسم المتجر</label><input id="storeNameInput" placeholder="مثال: Abood Gift">
+<h2 style="text-align:center">🏪 اسم المتجر</h2>
+<label>اسم المتجر</label><input id="storeNameInput">
 <label>الجملة اللي تحت الاسم</label><input id="taglineInput">
-<label>شريط العروض (سيبه فاضي لو عايز تخفيه)</label><input id="bannerInput">
-<label>رقم الواتساب اللي الأوردرات توصله</label><input id="whatsappInput">
+<label>شريط العروض (فاضي يعني مخفي)</label><input id="bannerInput">
+<label>رقم الواتساب</label><input id="whatsappInput">
 <div class="two">
-<div><label>العملة</label><input id="currencyInput" placeholder="جنيه"></div>
-<div><label>ملحوظة الدفع</label><input id="paymentNoteInput" placeholder="الدفع عند الاستلام"></div>
+<div><label>العملة</label><input id="currencyInput"></div>
+<div><label>ملحوظة الدفع</label><input id="paymentNoteInput"></div>
 </div>
-<label>نص اسفل المتجر</label><input id="footerTextInput" placeholder="مثال: شكرا لثقتكم فينا ❤️">
-<button class="btn-add" onclick="saveStoreSettings()">حفظ تخصيص المتجر ✅</button>
+<label>نص اسفل المتجر</label><input id="footerTextInput">
+<button class="btn-add" onclick="saveStoreSettings()">حفظ ✅</button>
 <p id="storeNameMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
 </div>
 <div class="box">
-<h2 style="text-align:center">🖼️ لوجو المتجر</h2>
+<h2 style="text-align:center">🖼️ اللوجو</h2>
 <img id="logoPreview">
-<label>ارفع اللوجو من جهازك</label><input id="logoFile" type="file" accept="image/*">
-<button class="btn-done" id="logoUploadBtn" onclick="uploadLogo()">رفع اللوجو وحفظه ✅</button>
-<input id="logoUrl" placeholder="او حط لينك اللوجو">
-<button class="btn-edit" onclick="saveLogoUrl()">حفظ لينك اللوجو ✅</button>
+<input id="logoFile" type="file" accept="image/*">
+<button class="btn-done" id="logoUploadBtn" onclick="uploadLogo()">رفع اللوجو ✅</button>
+<input id="logoUrl" placeholder="او لينك اللوجو">
+<button class="btn-edit" onclick="saveLogoUrl()">حفظ اللينك ✅</button>
 <button class="btn-del" onclick="settingsDb.update({logoUrl:''});alert('اتشال اللوجو')">شيل اللوجو</button>
 </div>
 <div class="box">
-<h2 style="text-align:center">🎨 ألوان المتجر</h2>
+<h2 style="text-align:center">🎨 الألوان والخلفية</h2>
 <div class="two">
 <div><label>اللون الأساسي</label><input id="primaryColorInput" type="color" value="#c00000"></div>
-<div><label>اللون الدهبي / التاني</label><input id="accentColorInput" type="color" value="#FFD700"></div>
+<div><label>اللون التاني</label><input id="accentColorInput" type="color" value="#FFD700"></div>
 </div>
 <button class="btn-add" onclick="saveColors()">حفظ الألوان ✅</button>
-<button class="btn-color" onclick="primaryColorInput.value='#c00000';accentColorInput.value='#FFD700';saveColors()">رجع الألوان الأصلية</button>
-</div>
-<div class="box">
-<h2 style="text-align:center">🌈 خلفية المتجر</h2>
 <div id="bgPreview">🎁 Abood Gift</div>
-<label>خلفيات جاهزة</label>
 <div class="bgPresets">
-<button style="background:#fff5f5;color:#c00000" onclick="saveBackground('color','#fff5f5')">الوردي الأصلي</button>
+<button style="background:#fff5f5;color:#c00000" onclick="saveBackground('color','#fff5f5')">الوردي</button>
 <button style="background:linear-gradient(135deg,#fff5f5,#ffe5e5,#fff3cd)" onclick="saveBackground('gradient','linear-gradient(135deg,#fff5f5,#ffe5e5,#fff3cd)')">أحمر ودهبي</button>
-<button style="background:linear-gradient(135deg,#fdfbfb,#ebedee)" onclick="saveBackground('gradient','linear-gradient(135deg,#fdfbfb,#ebedee)')">أبيض شيك</button>
-<button style="background:linear-gradient(135deg,#1a1a1a,#3d0000)" onclick="saveBackground('gradient','linear-gradient(135deg,#1a1a1a,#3d0000)')">أسود فخم</button>
+<button style="background:linear-gradient(135deg,#fdfbfb,#ebedee)" onclick="saveBackground('gradient','linear-gradient(135deg,#fdfbfb,#ebedee)')">أبيض</button>
+<button style="background:linear-gradient(135deg,#1a1a1a,#3d0000)" onclick="saveBackground('gradient','linear-gradient(135deg,#1a1a1a,#3d0000)')">أسود</button>
 <button style="background:linear-gradient(135deg,#ffe0ec,#ffc2d4,#fff0f3)" onclick="saveBackground('gradient','linear-gradient(135deg,#ffe0ec,#ffc2d4,#fff0f3)')">بينك</button>
 <button style="background:linear-gradient(135deg,#e0f7fa,#b2ebf2,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#e0f7fa,#b2ebf2,#fff)')">سماوي</button>
 <button style="background:linear-gradient(135deg,#f3e8ff,#e9d5ff,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#f3e8ff,#e9d5ff,#fff)')">موف</button>
-<button style="background:linear-gradient(135deg,#fff8e1,#ffecb3,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#fff8e1,#ffecb3,#fff)')">دهبي فاتح</button>
-<button style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#e8f5e9,#c8e6c9,#fff)')">أخضر هادي</button>
+<button style="background:linear-gradient(135deg,#fff8e1,#ffecb3,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#fff8e1,#ffecb3,#fff)')">دهبي</button>
+<button style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9,#fff)" onclick="saveBackground('gradient','linear-gradient(135deg,#e8f5e9,#c8e6c9,#fff)')">أخضر</button>
 </div>
-<label>او اختار لون بنفسك</label><input id="bgColor" type="color" value="#fff5f5">
-<button class="btn-add" onclick="saveBackground('color',bgColor.value)">حفظ اللون ده ✅</button>
-<label>او ارفع صورة خلفية</label><input id="bgFile" type="file" accept="image/*">
-<button class="btn-done" id="bgUploadBtn" onclick="uploadBackground()">رفع الصورة وحفظها ✅</button>
-<input id="bgUrl" placeholder="او حط لينك صورة خلفية">
-<button class="btn-edit" onclick="saveBackgroundUrl()">حفظ لينك الصورة ✅</button>
+<label>او لون من عندك</label><input id="bgColor" type="color" value="#fff5f5">
+<button class="btn-add" onclick="saveBackground('color',bgColor.value)">حفظ اللون ✅</button>
+<label>او صورة خلفية</label><input id="bgFile" type="file" accept="image/*">
+<button class="btn-done" id="bgUploadBtn" onclick="uploadBackground()">رفع الصورة ✅</button>
+<input id="bgUrl" placeholder="او لينك صورة خلفية">
+<button class="btn-edit" onclick="saveBackgroundUrl()">حفظ اللينك ✅</button>
 <p id="bgMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
 </div>
 </div>
 <div id="addSection" class="section"><div class="box">
-<h2 id="formTitle" style="text-align:center">➕ اضافة منتج جديد</h2>
+<h2 id="formTitle" style="text-align:center">➕ منتج جديد</h2>
 <input id="pName" placeholder="اسم المنتج">
-<label>📂 القسم</label>
+<label>القسم</label>
 <select id="pCategory" onchange="customCat.style.display=this.value=='__custom'?'block':'none'"></select>
-<input id="customCat" placeholder="اكتب اسم القسم الجديد" style="display:none">
-<div class="toggleRow">⭐ منتج مميز يظهر فوق <input type="checkbox" id="pFeatured"></div>
-<label>السعر قبل الخصم</label><input id="pOldPrice" type="number">
-<label>السعر بعد الخصم</label><input id="pPrice" type="number">
-<label>📦 عدد القطع الباقية</label>
+<input id="customCat" placeholder="اسم القسم الجديد" style="display:none">
+<div class="toggleRow">⭐ منتج مميز <input type="checkbox" id="pFeatured"></div>
+<div class="two">
+<div><label>قبل الخصم</label><input id="pOldPrice" type="number"></div>
+<div><label>بعد الخصم</label><input id="pPrice" type="number"></div>
+</div>
+<label>الكمية الباقية</label>
 <input id="pStock" type="number" min="0" placeholder="سيبها فاضية لو مش عايز تحدد">
-<label>📸 الصورة الرئيسية</label>
+<label>الصورة الرئيسية</label>
 <input id="pFile" type="file" accept="image/*" onchange="previewMain(this)">
 <img id="mainPreview" class="preview">
-<button class="btn-remove-img" id="removeMainBtn" onclick="removeMainImage()">🗑️ شيل الصورة الرئيسية</button>
-<input id="pImg" placeholder="او حط لينك صورة">
-<label>🖼️ صور إضافية</label>
+<button class="btn-remove-img" id="removeMainBtn" onclick="removeMainImage()">🗑️ شيل الصورة</button>
+<input id="pImg" placeholder="او لينك صورة">
+<label>صور إضافية</label>
 <input id="pGallery" type="file" accept="image/*" multiple onchange="previewGallery(this)">
 <div id="galleryPreview" class="thumbs"></div>
 <textarea id="pDesc" placeholder="وصف المنتج"></textarea>
-<label>🎨 الألوان وصورة كل لون</label>
+<label>الألوان وصورة كل لون</label>
 <div id="colorsBox"></div>
-<button class="btn-color" onclick="addColorRow()">➕ اضافة لون تاني</button>
+<button class="btn-color" onclick="addColorRow()">➕ لون تاني</button>
 <button class="btn-add" id="saveBtn" onclick="saveProduct()">حفظ المنتج ✅</button>
 <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()">الغاء التعديل ❌</button>
 <p id="status" style="text-align:center;font-weight:bold;color:#b12704"></p>
 </div></div>
 <div id="categoriesSection" class="section"><div class="box">
-<h2 style="text-align:center">📂 التحكم في الأقسام</h2>
-<input id="newCat" placeholder="اكتب اسم قسم جديد">
+<h2 style="text-align:center">📂 الأقسام</h2>
+<input id="newCat" placeholder="اسم قسم جديد">
 <button class="btn-add" onclick="addCategory()">➕ اضافة القسم</button>
 <div id="catsList"></div>
 </div></div>
 <div id="ordersSection" class="section">
-<div class="searchBox"><label>فلتر حالة الأوردر</label>
+<div class="searchBox"><label>حالة الأوردر</label>
 <select id="orderFilter" onchange="renderOrders()">
 <option>الكل</option><option>جديد</option><option>بيتحضر</option><option>اتشحن</option><option>اتسلم</option><option>اتلغى</option>
 </select></div>
 <div id="ordersList"></div>
 </div>
 <div id="productsSection" class="section">
-<h2 style="text-align:center">🛍️ المنتجات الحالية</h2>
 <div class="searchBox">
-<input id="adminSearch" placeholder="🔍 دور على منتج بالاسم او القسم او الكود" oninput="renderAdminProducts()">
+<input id="adminSearch" placeholder="🔍 دور على منتج" oninput="renderAdminProducts()">
 <div id="adminCats"></div>
 </div>
 <div id="list"></div>
 </div>
 </div>
+<div id="nav">
+<button data-sec="dashboardSection" onclick="showSection('dashboardSection')"><span class="ic">🏠</span>الرئيسية</button>
+<button data-sec="ordersSection" onclick="showSection('ordersSection')"><span class="ic">📦</span>الأوردرات <span id="ordersCount"></span></button>
+<button data-sec="addSection" onclick="showSection('addSection')"><span class="ic">➕</span>منتج جديد</button>
+<button data-sec="productsSection" onclick="showSection('productsSection')"><span class="ic">🛍️</span>المنتجات</button>
+<button data-sec="moreSection" onclick="showSection('moreSection')"><span class="ic">☰</span>المزيد</button>
+</div>
 <script>
 let adminPassword='abood123',settings={},orders={};
+const MORE_SECTIONS=['moreSection','categoriesSection','salesSection','backgroundSection','linksSection','settingsSection'];
 function showSection(id){
 document.querySelectorAll('.section').forEach(s=>s.style.display='none');
 document.getElementById(id).style.display='block';
-document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.sec==id));
+let active=MORE_SECTIONS.includes(id)?'moreSection':id;
+document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.sec==active));
 scrollTo({top:0});
 }
 function login(){
@@ -330,7 +335,7 @@ settingsDb.on('value',snap=>{
 settings=snap.val()||{};
 adminPassword=settings.adminPassword||'abood123';
 boxFeeInput.value=settings.boxFee!==undefined?settings.boxFee:50;
-boxFeeMsg.innerText='تسعيرة التغليف الحالية: '+feeLabel(boxFeeInput.value);
+boxFeeMsg.innerText='الحالية: '+feeLabel(boxFeeInput.value);
 let name=settings.storeName||'Abood Gift';
 storeNameInput.value=name;
 taglineInput.value=settings.tagline||'هديتك توصل بكل حب ❤️';
@@ -341,7 +346,7 @@ paymentNoteInput.value=settings.paymentNote||'الدفع عند الاستلام
 footerTextInput.value=settings.footerText||'';
 adminStoreName.innerText='🎁 '+name+' 🎁';
 document.title=name+' - Admin';
-storeNameMsg.innerText='اسم المتجر الحالي: '+name;
+storeNameMsg.innerText='الاسم الحالي: '+name;
 logoUrl.value=settings.logoUrl||'';
 logoPreview.src=settings.logoUrl||'';
 logoPreview.style.display=settings.logoUrl?'block':'none';
@@ -360,7 +365,7 @@ lowStockInput.value=settings.lowStockThreshold!==undefined?settings.lowStockThre
 let type=settings.bgType||'color',value=settings.bgValue||'#fff5f5';
 bgPreview.style.background=type=='image'?'url('+value+') center/cover':value;
 bgPreview.innerText='🎁 '+name;
-bgMsg.innerText='الخلفية الحالية شغالة في المتجر ✅';
+bgMsg.innerText='الخلفية شغالة في المتجر ✅';
 if(type=='color'&&value.startsWith('#'))bgColor.value=value;
 if(type=='image')bgUrl.value=value;
 renderDashboard();
@@ -369,11 +374,11 @@ async function saveStoreSettings(){
 let name=storeNameInput.value.trim();
 if(!name){alert('اكتب اسم المتجر الاول');return;}
 await settingsDb.update({storeName:name,tagline:taglineInput.value.trim(),bannerText:bannerInput.value.trim(),whatsapp:whatsappInput.value.trim(),currency:currencyInput.value.trim()||'جنيه',paymentNote:paymentNoteInput.value.trim(),footerText:footerTextInput.value.trim()});
-alert('اتحفظ تخصيص المتجر ✅');
+alert('اتحفظ ✅');
 }
 async function saveColors(){
 await settingsDb.update({primaryColor:primaryColorInput.value,accentColor:accentColorInput.value});
-alert('اتغيرت ألوان المتجر ✅');
+alert('اتغيرت الألوان ✅');
 }
 async function saveVisibility(){
 await settingsDb.update({showFeatured:showFeaturedInput.checked,showBox:showBoxInput.checked,showSearch:showSearchInput.checked,showCategories:showCategoriesInput.checked,showLinks:showLinksInput.checked});
@@ -420,7 +425,7 @@ couponCode.value=couponPercent.value='';alert('اتضاف كود الخصم ✅'
 }
 function renderLinks(){
 let list=genericList(brandLinks);
-linksList.innerHTML='<h3>اللينكات الموجودة</h3>'+(list.length?list.map(l=>`
+linksList.innerHTML=list.length?list.map(l=>`
 <div class="catRow ${l.hidden?'hiddenCat':''}"><b>${l.icon||'🔗'} ${l.title}</b>${l.hidden?' <span style="color:#888;font-size:12px">- مخفي 🙈</span>':''}<br><a href="${l.url}" target="_blank">${l.url}</a>
 <div class="catBtns">
 <button class="bMove" onclick="moveLink('${l.key}',-1)">⬆️</button>
@@ -428,7 +433,7 @@ linksList.innerHTML='<h3>اللينكات الموجودة</h3>'+(list.length?li
 <button class="bEdit" onclick="editLink('${l.key}')">✏️ تعديل</button>
 <button class="${l.hidden?'bShow':'bHide'}" onclick="linksDb.child('${l.key}').update({hidden:${!l.hidden}})">${l.hidden?'👁️ اظهر':'🙈 اخفي'}</button>
 <button class="bDel" onclick="if(confirm('تمسح اللينك ده؟'))linksDb.child('${l.key}').remove()">🗑️ مسح</button>
-</div></div>`).join(''):'<p style="text-align:center;color:#888">لسه مفيش لينكات</p>');
+</div></div>`).join(''):'<p style="text-align:center;color:#888">لسه مفيش لينكات</p>';
 }
 linksDb.on('value',snap=>{brandLinks=snap.val()||{};renderLinks();});
 async function addBrandLink(){
@@ -455,7 +460,7 @@ for(let i=0;i<list.length;i++)await linksDb.child(list[i].key).update({order:i})
 }
 async function saveBackground(type,value){
 await settingsDb.update({bgType:type,bgValue:value});
-alert('اتغيرت خلفية المتجر ✅');
+alert('اتغيرت الخلفية ✅');
 }
 function saveBackgroundUrl(){
 let url=bgUrl.value.trim();
@@ -482,7 +487,7 @@ async function saveBoxFee(){
 let fee=boxFeeInput.value.trim();
 if(!fee){alert('اكتب تسعيرة التغليف الاول');return;}
 await settingsDb.update({boxFee:fee});
-alert('اتحفظت تسعيرة التغليف: '+feeLabel(fee)+' ✅');
+alert('اتحفظت: '+feeLabel(fee)+' ✅');
 }
 function catList(){
 let map={};
@@ -508,9 +513,9 @@ pCategory.innerHTML='<option value="">اختار القسم</option>'+allCategor
 if(current&&current!='__custom')pCategory.value=current;
 }
 function renderCatsList(){
-catsList.innerHTML='<h3>الأقسام الموجودة</h3>'+catList().map(c=>{
+catsList.innerHTML=catList().map(c=>{
 let count=Object.values(products).filter(p=>p.category==c.name).length;
-return `<div class="catRow ${c.hidden?'hiddenCat':''}"><b>📂 ${c.name}</b> <span style="color:#888;font-size:12px">(${count} منتج)${c.hidden?' - مخفي 🙈':''}</span>
+return `<div class="catRow ${c.hidden?'hiddenCat':''}"><b>📂 ${c.name}</b> <span style="color:#888;font-size:12px">(${count})${c.hidden?' - مخفي 🙈':''}</span>
 <div class="catBtns">
 <button class="bMove" onclick="moveCategory('${c.name}',-1)">⬆️</button>
 <button class="bMove" onclick="moveCategory('${c.name}',1)">⬇️</button>
@@ -528,7 +533,7 @@ await catsDb.push({name:name,hidden:false,order:catList().length});
 newCat.value='';alert('اتضاف قسم '+name+' ✅');
 }
 async function renameCategory(oldName){
-let newName=prompt('اكتب الاسم الجديد للقسم:',oldName);
+let newName=prompt('الاسم الجديد:',oldName);
 if(!newName||newName.trim()==oldName)return;
 newName=newName.trim();
 if(allCategories().includes(newName)){alert('في قسم بنفس الاسم');return;}
@@ -577,7 +582,7 @@ return (adminCat=='الكل'||p.category==adminCat)&&(!q||(p.name+' '+(p.categor
 });
 list.innerHTML=keys.length?'':'<p style="text-align:center;grid-column:1/-1">مفيش منتجات مطابقة</p>';
 keys.forEach(key=>{let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
-list.innerHTML+=`<div class="card">${p.featured?'<div class="starBadge">⭐ مميز</div>':''}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'} - ${code}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'📦 باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} ${settings.currency||'جنيه'}</p><div class="moveBtns"><button onclick="moveProduct('${key}',-1)">⬆️</button><button onclick="moveProduct('${key}',1)">⬇️</button></div><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
+list.innerHTML+=`<div class="card">${p.featured?'<div class="starBadge">⭐ مميز</div>':''}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.category||'من غير قسم'} - ${code}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} ${settings.currency||'جنيه'}</p><div class="moveBtns"><button onclick="moveProduct('${key}',-1)">⬆️</button><button onclick="moveProduct('${key}',1)">⬇️</button></div><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
 }
 function renderDashboard(){
 let orderList=Object.values(orders);
@@ -591,26 +596,25 @@ let top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
 topProduct.innerText=top?top[0]+' - اتباع '+top[1]+' مرة 🔥':'لسه مفيش مبيعات';
 let threshold=settings.lowStockThreshold!==undefined?Number(settings.lowStockThreshold):3;
 let low=Object.values(products).filter(p=>p.stock!==undefined&&p.stock!==''&&Number(p.stock)<=threshold);
-lowStockList.innerHTML=low.length?low.map(p=>`<div class="alertItem">⚠️ ${p.name} - باقي ${p.stock} بس</div>`).join(''):'<p style="color:#007600;font-weight:bold">كله تمام، مفيش منتجات قربت تخلص ✅</p>';
+lowStockList.innerHTML=low.length?low.map(p=>`<div class="alertItem">⚠️ ${p.name} - باقي ${p.stock} بس</div>`).join(''):'<p style="color:#007600;font-weight:bold">كله تمام ✅</p>';
 }
 catsDb.on('value',snap=>{categories=snap.val()||{};renderCategoryOptions();renderCatsList();renderAdminCats();});
 function renderOrders(){
 let keys=Object.keys(orders).reverse().filter(k=>orderFilter.value=='الكل'||(orders[k].status||'جديد')==orderFilter.value);
 ordersCount.innerText=Object.keys(orders).length?'('+Object.keys(orders).length+')':'';
-ordersList.innerHTML='<h2 style="text-align:center;color:#075E54;margin-top:20px">📦 الأوردرات ('+keys.length+')</h2>';
-if(!keys.length){ordersList.innerHTML+='<p style="text-align:center">مفيش أوردرات هنا</p>';return;}
+ordersList.innerHTML=keys.length?'':'<p style="text-align:center;margin-top:20px">مفيش أوردرات هنا</p>';
 keys.forEach(key=>{let o=orders[key];let status=o.status||'جديد';
-let itemsHtml=o.items&&o.items.length?o.items.map(i=>`<p>• ${i.name} (${i.code||''}) - اللون: ${i.color||'-'} - الكمية: ${i.qty} - ${i.price*i.qty} ${settings.currency||'جنيه'}</p>`).join(''):'';
+let itemsHtml=o.items&&o.items.length?o.items.map(i=>`<p>• ${i.name} (${i.code||''}) - ${i.color||'-'} × ${i.qty} - ${i.price*i.qty} ${settings.currency||'جنيه'}</p>`).join(''):'';
 ordersList.innerHTML+=`<div class="order">${o.img?`<img src="${o.img}">`:''}
 <label>حالة الأوردر</label>
 <select class="statusSelect" onchange="ordersDb.child('${key}').update({status:this.value})">
 ${['جديد','بيتحضر','اتشحن','اتسلم','اتلغى'].map(s=>`<option ${s==status?'selected':''}>${s}</option>`).join('')}
 </select>
 <p><b>🎁 المنتج:</b> ${o.product||''}</p>${itemsHtml}
-${o.boxFee!==undefined?`<p><b>🎁 التغليف:</b> ${feeLabel(o.boxFee)}</p>`:''}
+${o.boxFee!==undefined?`<p><b>التغليف:</b> ${feeLabel(o.boxFee)}</p>`:''}
 ${o.deliveryArea?`<p><b>🚚 التوصيل:</b> ${o.deliveryArea} - ${o.deliveryFee} ${settings.currency||'جنيه'}</p>`:''}
-${o.coupon?`<p><b>🎟️ كود الخصم:</b> ${o.coupon} - خصم ${o.discount} ${settings.currency||'جنيه'}</p>`:''}
-<p><b>🎨 اللون:</b> ${o.color||'-'}</p><p><b>💰 المجموع:</b> ${o.price||''} ${settings.currency||'جنيه'}</p>
+${o.coupon?`<p><b>🎟️ الخصم:</b> ${o.coupon} - ${o.discount} ${settings.currency||'جنيه'}</p>`:''}
+<p><b>المجموع:</b> ${o.price||''} ${settings.currency||'جنيه'}</p>
 <p><b>👤 الاسم:</b> ${o.name||''}</p>
 <p><b>📱 الموبايل:</b> <a href="tel:${o.phone}">${o.phone||''}</a> - <a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></p>
 <p><b>🏠 العنوان:</b> ${o.address||''}</p><p><b>📝 ملاحظة:</b> ${o.note||'-'}</p>
@@ -619,7 +623,7 @@ ${o.coupon?`<p><b>🎟️ كود الخصم:</b> ${o.coupon} - خصم ${o.discou
 }
 ordersDb.on('value',snap=>{orders=snap.val()||{};renderOrders();renderDashboard();});
 function previewMain(input){if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';removeMainBtn.style.display='block';}}
-function removeMainImage(){if(!confirm('تشيل الصورة الرئيسية؟'))return;pFile.value='';pImg.value='';mainPreview.src='';mainPreview.style.display='none';removeMainBtn.style.display='none';}
+function removeMainImage(){if(!confirm('تشيل الصورة؟'))return;pFile.value='';pImg.value='';mainPreview.src='';mainPreview.style.display='none';removeMainBtn.style.display='none';}
 function renderGallery(){
 galleryPreview.innerHTML=galleryImages.map((g,i)=>`
 <div class="thumbWrap ${g.finished?'finished':''}"><img src="${g.url}">
@@ -703,7 +707,7 @@ renderCategoryOptions('');customCat.style.display='none';
 pFile.value='';pGallery.value='';galleryPreview.innerHTML='';
 mainPreview.style.display='none';removeMainBtn.style.display='none';
 colorsBox.innerHTML='';addColorRow();
-formTitle.innerText='➕ اضافة منتج جديد';saveBtn.innerText='حفظ المنتج ✅';cancelBtn.style.display='none';
+formTitle.innerText='➕ منتج جديد';saveBtn.innerText='حفظ المنتج ✅';cancelBtn.style.display='none';
 }
 </script>
 </body>
