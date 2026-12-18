@@ -22,13 +22,26 @@ body{margin:0;font-family:Arial;background:#eaeded;padding-bottom:85px;color:#0f
 .topCart b{color:#f08804;font-size:17px}
 .subbar{background:var(--dark2);color:white;padding:8px 12px}
 .subRow{max-width:1200px;margin:auto;display:flex;align-items:center;gap:14px;overflow-x:auto;white-space:nowrap;font-size:13px}
-.subRow span{color:#febd69;font-weight:bold}
-#cats{display:flex;gap:8px}
+#allBtn{background:transparent;color:white;border:1px solid transparent;border-radius:6px;padding:5px 10px;font-weight:bold;cursor:pointer;font-size:14px}
+#allBtn:hover{border-color:white}
+#cats{display:flex;gap:4px}
 .catCard{cursor:pointer;padding:5px 10px;border:1px solid transparent;border-radius:6px}
 .catCard:hover{border-color:white}
 .catCard b{color:white;font-size:13px;font-weight:normal}
 .catCard.active{background:#febd69}
 .catCard.active b{color:#0f1111;font-weight:bold}
+#catOverlay{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.6);z-index:1500}
+#catDrawer{position:fixed;top:0;right:-320px;width:300px;max-width:85vw;height:100%;background:white;z-index:1501;transition:right .25s;overflow-y:auto;box-shadow:-4px 0 25px rgba(0,0,0,.35)}
+#catDrawer.open{right:0}
+.drawerHead{background:var(--dark2);color:white;padding:20px 18px}
+.drawerHead h2{margin:0;font-size:20px}
+.drawerHead p{margin:5px 0 0;color:#febd69;font-size:13px;font-weight:bold}
+#drawerCats{padding:10px 0}
+.drawerCat{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;cursor:pointer;font-size:16px;border-bottom:1px solid #f0f2f2}
+.drawerCat:hover{background:#eaeded}
+.drawerCat.active{background:#fef8e7;font-weight:bold;color:#b12704}
+.drawerCat .arrow{color:#888}
+#drawerClose{position:absolute;top:14px;left:14px;width:38px;height:38px;border:0;border-radius:50%;background:white;color:#0f1111;font-size:17px;cursor:pointer}
 .hero{max-width:1200px;margin:12px auto 0;padding:0 12px}
 .banner{background:linear-gradient(90deg,#007185,#00a8a8,#febd69);color:white;border-radius:14px;padding:22px 18px;text-align:center;font-weight:bold;font-size:19px;box-shadow:0 4px 16px rgba(0,0,0,.15)}
 #boxBtn{display:block;width:100%;margin-top:10px;background:#ffd814;color:#0f1111;border:1px solid #fcd200;padding:14px;border-radius:25px;font-weight:bold;font-size:16px;cursor:pointer}
@@ -113,6 +126,12 @@ body{margin:0;font-family:Arial;background:#eaeded;padding-bottom:85px;color:#0f
 </head>
 <body>
 <div id="maintenance"><div style="font-size:70px">🛠️</div><h1 id="maintenanceTitle">Abood Gift</h1><p id="maintenanceMsg">بنجهزلكم حاجات جديدة، راجعين قريب 🎁</p></div>
+<div id="catOverlay" onclick="closeCatMenu()"></div>
+<div id="catDrawer">
+<button id="drawerClose" onclick="closeCatMenu()">❌</button>
+<div class="drawerHead"><h2 id="drawerStoreName">Abood Gift</h2><p>تسوق حسب القسم</p></div>
+<div id="drawerCats"></div>
+</div>
 <div class="topbar">
 <div class="topRow">
 <div class="logoWrap"><img id="storeLogo"><div><h1 id="storeTitle">Abood Gift</h1><p id="tagline">هديتك توصل بكل حب ❤️</p></div></div>
@@ -120,7 +139,7 @@ body{margin:0;font-family:Arial;background:#eaeded;padding-bottom:85px;color:#0f
 <button class="topCart" onclick="openCart()">🛒 السلة <b id="topCartCount">0</b></button>
 </div>
 </div>
-<div class="subbar" id="categoriesArea"><div class="subRow"><span>☰ الكل</span><div id="cats" style="display:flex;gap:4px"></div></div></div>
+<div class="subbar" id="categoriesArea"><div class="subRow"><button id="allBtn" onclick="openCatMenu()">☰ الكل</button><div id="cats"></div></div></div>
 <div class="hero">
 <div class="banner" id="banner">🔥 عروض التخفيضات - خصومات لفترة محدودة 🔥</div>
 <button id="boxBtn" onclick="openBoxBuilder()">🎁 اعمل البوكس بتاعك بنفسك</button>
@@ -190,11 +209,14 @@ function displayPhone(){return waNumber.startsWith('20')?'0'+waNumber.slice(2):w
 function sortedKeys(){
 return Object.keys(products).sort((a,b)=>(products[a].sortOrder!==undefined?products[a].sortOrder:999)-(products[b].sortOrder!==undefined?products[b].sortOrder:999));
 }
+function openCatMenu(){catOverlay.style.display='block';catDrawer.classList.add('open');}
+function closeCatMenu(){catOverlay.style.display='none';catDrawer.classList.remove('open');}
 settingsDb.on('value',snap=>{
 settings=snap.val()||{};boxFee=settings.boxFee!==undefined?settings.boxFee:50;
 storeName=settings.storeName||'Abood Gift';
 storeTitle.innerText=storeName;
 footerName.innerText=storeName;
+drawerStoreName.innerText=storeName;
 document.title=storeName+' - متجر هدايا';
 tagline.innerText=settings.tagline||'هديتك توصل بكل حب ❤️';
 banner.innerText=settings.bannerText!==undefined?settings.bannerText:'🔥 عروض التخفيضات - خصومات لفترة محدودة 🔥';
@@ -298,8 +320,8 @@ lbPrev.style.display=lbNext.style.display=lbImages.length>1?'block':'none';
 function moveLightbox(d){lbIndex=(lbIndex+d+lbImages.length)%lbImages.length;showLightbox();}
 function closeLightbox(){lightbox.style.display='none';}
 document.addEventListener('keydown',e=>{
+if(e.key=='Escape'){closeLightbox();closeCatMenu();}
 if(lightbox.style.display!='block')return;
-if(e.key=='Escape')closeLightbox();
 if(e.key=='ArrowLeft')moveLightbox(1);
 if(e.key=='ArrowRight')moveLightbox(-1);
 });
@@ -316,9 +338,13 @@ if(p.category&&!map[p.category])map[p.category]={name:p.category,hidden:false,or
 });
 let cats=['الكل',...Object.values(map).filter(c=>!c.hidden).sort((a,b)=>a.order-b.order).map(c=>c.name)];
 document.getElementById('cats').innerHTML=cats.map(c=>`<div class="catCard ${c==currentCat?'active':''}" onclick="chooseCat('${c}')"><b>${c}</b></div>`).join('');
+drawerCats.innerHTML=cats.map(c=>{
+let count=c=='الكل'?Object.keys(products).length:Object.values(products).filter(p=>p.category==c).length;
+return `<div class="drawerCat ${c==currentCat?'active':''}" onclick="chooseCat('${c}')"><span>${c} <span style="color:#888;font-size:12px">(${count})</span></span><span class="arrow">‹</span></div>`;
+}).join('');
 }
 function chooseCat(c){
-currentCat=c;searchInput.value='';renderCats();render();
+currentCat=c;searchInput.value='';closeCatMenu();renderCats();render();
 document.getElementById('productsTitle').scrollIntoView({behavior:'smooth'});
 }
 function chooseThumb(key,url,finished){selectedImgs[key]=url;selectedFinished[key]=finished||productStock(products[key])===0;render();}
