@@ -10,12 +10,22 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 .header h1{font-size:36px;margin:0}.header p{font-size:16px;margin:8px 0 0}
 .banner{background:linear-gradient(135deg,#FFD700,#ff4757);color:white;margin:12px;border-radius:18px;padding:12px;text-align:center;font-weight:bold;font-size:16px}
 #boxBtn{display:block;width:calc(100% - 24px);margin:0 12px 12px;background:#075E54;color:white;border:3px solid #FFD700;padding:14px;border-radius:18px;font-weight:bold;font-size:17px;cursor:pointer}
-#cats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 12px}
-.catBtn{background:white;color:#c00000;border:2px solid #FFD700;padding:8px 14px;border-radius:20px;font-weight:bold;cursor:pointer}
-.catBtn.active{background:#c00000;color:white}
-#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px;max-width:900px;margin:auto}
-@media(min-width:700px){#grid{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:1000px){#grid{grid-template-columns:repeat(4,1fr)}}
+.searchWrap{padding:0 12px;max-width:900px;margin:auto}
+#searchInput{width:100%;padding:15px 18px;border:3px solid #FFD700;border-radius:30px;box-sizing:border-box;font-size:16px;background:white;box-shadow:0 4px 15px rgba(0,0,0,.1);outline:none}
+#searchInput:focus{border-color:#c00000}
+.sectionTitle{text-align:center;color:#c00000;font-size:23px;margin:24px 10px 4px}
+.sectionSub{text-align:center;color:#777;font-size:13px;margin:0 10px 8px}
+#cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px;max-width:900px;margin:auto}
+@media(min-width:700px){#cats{grid-template-columns:repeat(5,1fr)}}
+.catCard{background:white;border:3px solid #FFD700;border-radius:20px;padding:16px 5px;text-align:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.catCard .icon{font-size:30px;display:block}
+.catCard b{color:#c00000;font-size:15px;display:block;margin-top:5px}
+.catCard span{color:#888;font-size:11px}
+.catCard.active{background:linear-gradient(135deg,#c00000,#ff4757);border-color:#FFD700}
+.catCard.active b,.catCard.active span{color:white}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px;max-width:900px;margin:auto}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){.grid{grid-template-columns:repeat(4,1fr)}}
 .card{background:white;border-radius:18px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.12);border:2px solid #FFD700;text-align:center;padding-bottom:10px;position:relative}
 .imgWrap{position:relative;background:white}
 .card img.main{width:100%;height:160px;object-fit:contain;background:white;cursor:zoom-in;display:block}
@@ -74,8 +84,17 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding-bottom:80px}
 <div class="header"><h1>🎁 Abood Gift 🎁</h1><p>هديتك توصل بكل حب ❤️</p><p style="font-size:14px">دبدوب - فوانيس - ورد - هدايا لكل المناسبات</p></div>
 <div class="banner">🔥 عروض التخفيضات - خصومات لفترة محدودة 🔥</div>
 <button id="boxBtn" onclick="openBoxBuilder()">🎁 اعمل البوكس بتاعك بنفسك</button>
+<div class="searchWrap"><input id="searchInput" placeholder="🔍 دور على هدية... دبدوب، ورد، شوكولاتة" oninput="render()"></div>
+<div id="featuredArea">
+<h2 class="sectionTitle">⭐ منتجات مميزة</h2>
+<p class="sectionSub">اخترنالك شوية هدايا حلوة</p>
+<div id="featuredGrid" class="grid"></div>
+</div>
+<h2 class="sectionTitle">📂 تسوق حسب القسم</h2>
+<p class="sectionSub">دوس على القسم اللي عايزه</p>
 <div id="cats"></div>
-<div id="grid"><p style="text-align:center">جارى تحميل المنتجات...</p></div>
+<h2 class="sectionTitle" id="productsTitle">🛍️ كل المنتجات</h2>
+<div id="grid" class="grid"><p style="text-align:center">جارى تحميل المنتجات...</p></div>
 <div class="footer"><b>Abood Gift</b><br><br>للتواصل واتساب: 01509001114</div>
 <div id="toast">اتضاف للسلة ✅</div>
 <button id="cartBtn" onclick="openCart()">🛒 السلة (0)</button>
@@ -164,19 +183,34 @@ if(e.key=='ArrowRight')moveLightbox(-1);
 });
 db.on('value',snap=>{products=snap.val()||{};renderCats();render();updateCartBtn();if(boxBuilder.style.display=='block')renderBoxBuilder();});
 catsDb.on('value',snap=>{categories=snap.val()||{};renderCats();});
+function catIcon(c){
+if(c=='الكل')return'🛍️';
+if(c.includes('فانوس')||c.includes('فوانيس'))return'🏮';
+if(c.includes('دبدوب'))return'🧸';
+if(c.includes('سجاد'))return'🕌';
+if(c.includes('صلاة'))return'🧕';
+if(c.includes('ورد'))return'🌹';
+if(c.includes('بوكس'))return'🎁';
+if(c.includes('رمضان'))return'🌙';
+if(c.includes('شوكولات'))return'🍫';
+if(c.includes('هدي')||c.includes('هدايا'))return'🎀';
+return'📂';
+}
 function renderCats(){
 let cats=['الكل'];
 Object.values(categories).forEach(c=>{if(c&&!cats.includes(c))cats.push(c);});
 Object.values(products).forEach(p=>{if(p.category&&!cats.includes(p.category))cats.push(p.category);});
-document.getElementById('cats').innerHTML=cats.map(c=>`<button class="catBtn ${c==currentCat?'active':''}" onclick="currentCat='${c}';renderCats();render()">${c}</button>`).join('');
+document.getElementById('cats').innerHTML=cats.map(c=>{
+let count=c=='الكل'?Object.keys(products).length:Object.values(products).filter(p=>p.category==c).length;
+return `<div class="catCard ${c==currentCat?'active':''}" onclick="chooseCat('${c}')"><span class="icon">${catIcon(c)}</span><b>${c}</b><span>${count} منتج</span></div>`;
+}).join('');
+}
+function chooseCat(c){
+currentCat=c;renderCats();render();
+document.getElementById('productsTitle').scrollIntoView({behavior:'smooth'});
 }
 function chooseThumb(key,url,finished){selectedImgs[key]=url;selectedFinished[key]=finished||productStock(products[key])===0;render();}
-function render(){
-let grid=document.getElementById('grid');
-let keys=Object.keys(products).filter(k=>currentCat=='الكل'||products[k].category==currentCat);
-if(!keys.length){grid.innerHTML='<p style="text-align:center;grid-column:1/-1">مفيش منتجات في القسم ده لسه</p>';return;}
-grid.innerHTML='';
-keys.forEach(key=>{
+function cardHtml(key){
 let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
 let colors=parseColors(p);let stock=productStock(p);
 if(colors.length&&!colors.find(c=>c.name==selectedColors[key])){
@@ -194,8 +228,22 @@ let colorsHtml=colors.length?'<p style="font-weight:bold;font-size:12px;margin:4
 let buttonsHtml=isFinished
 ?`<button class="disabledBtn" disabled>🚫 سيتوفر قريبا</button><button class="disabledBtn" disabled>اختار لون متوفر عشان تطلب</button><a class="disabledLink">💬 واتساب 01509001114</a>`
 :`<button class="cart" onclick="addToCart('${key}','${code}')">🛒 ضيف للسلة</button><button class="order" onclick="openOrder('${key}','${code}')">🎁 اطلب لوحده</button><a onclick="quickOrder('${key}','${code}')">💬 واتساب 01509001114</a>`;
-grid.innerHTML+=`<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}<p class="stockTxt">${stockLabel(stock)}</p>${priceHtml}${buttonsHtml}</div>`;
+return `<div class="card">${disc}<div class="imgWrap"><img class="main" src="${mainImg}" onclick="openProductImage('${key}')">${isFinished?'<div class="finishedBig">🚫 سيتوفر قريبا</div>':''}<div class="zoomHint">🔍 للتكبير</div></div>${thumbsHtml}${p.category?`<p class="cat">${catIcon(p.category)} ${p.category}</p>`:''}<h3>${p.name}</h3><p class="desc">${p.desc||''}</p><p class="code">كود المنتج: ${code}</p>${colorsHtml}<p class="stockTxt">${stockLabel(stock)}</p>${priceHtml}${buttonsHtml}</div>`;
+}
+function render(){
+let q=(searchInput.value||'').trim().toLowerCase();
+let allKeys=Object.keys(products);
+let showFeatured=currentCat=='الكل'&&!q;
+featuredArea.style.display=showFeatured?'block':'none';
+if(showFeatured)featuredGrid.innerHTML=allKeys.slice(0,6).map(cardHtml).join('');
+let keys=allKeys.filter(key=>{
+let p=products[key];let code='AB-'+(allKeys.indexOf(key)+1);
+let inCat=currentCat=='الكل'||p.category==currentCat;
+let inSearch=!q||(p.name+' '+(p.category||'')+' '+(p.desc||'')+' '+code).toLowerCase().includes(q);
+return inCat&&inSearch;
 });
+productsTitle.innerText=q?'🔍 نتيجة البحث عن: '+searchInput.value.trim():currentCat=='الكل'?'🛍️ كل المنتجات':catIcon(currentCat)+' قسم '+currentCat;
+grid.innerHTML=keys.length?keys.map(cardHtml).join(''):'<p style="text-align:center;grid-column:1/-1">مفيش منتجات مطابقة، جرب كلمة تانية 🔍</p>';
 }
 function chooseColor(key,name){
 let c=parseColors(products[key]).find(x=>x.name==name);
