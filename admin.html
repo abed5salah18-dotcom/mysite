@@ -9,7 +9,7 @@ body{margin:0;font-family:Arial;background:#fff5f5;padding:15px}
 .header{background:linear-gradient(135deg,#c00000,#ff4757,#FFD700);color:white;text-align:center;padding:20px 10px;border-radius:20px;position:relative}
 .header h1{margin:0;font-size:28px}
 #menuBtn{position:absolute;top:12px;right:12px;width:45px;height:45px;padding:0;background:white;color:#c00000;font-size:24px;border-radius:12px}
-#drawer{display:none;position:fixed;top:0;right:0;width:240px;height:100%;background:white;z-index:1000;box-shadow:-4px 0 20px rgba(0,0,0,.25);padding:20px 15px;box-sizing:border-box}
+#drawer{display:none;position:fixed;top:0;right:0;width:250px;height:100%;background:white;z-index:1000;box-shadow:-4px 0 20px rgba(0,0,0,.25);padding:20px 15px;box-sizing:border-box;overflow:auto}
 #drawer h3{color:#c00000;text-align:center}
 #drawer button{background:#fff5f5;color:#c00000;border:2px solid #FFD700;text-align:right}
 #overlay{display:none;position:fixed;top:0;right:0;left:0;bottom:0;background:rgba(0,0,0,.5);z-index:999}
@@ -34,9 +34,10 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .thumbWrap .finishBtn{padding:7px 2px;font-size:11px;background:#333;color:white}
 .thumbWrap.finished .finishBtn{background:#25D366}
 .finishedLabel{position:absolute;top:32px;right:0;left:0;background:rgba(192,0,0,.9);color:white;font-weight:bold;font-size:12px;padding:4px 0;transform:rotate(-8deg)}
-.catRow{background:#fff5f5;border:2px solid #FFD700;border-radius:14px;padding:10px;margin:8px 0}
+.catRow{background:#fff5f5;border:2px solid #FFD700;border-radius:14px;padding:10px;margin:8px 0;word-break:break-all}
 .catRow.hiddenCat{opacity:.55;border-color:#ccc}
 .catRow b{color:#c00000;font-size:16px}
+.catRow a{color:#075E54;font-size:12px}
 .catBtns{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 .catBtns button{width:auto;flex:1;padding:9px 4px;margin:0;font-size:12px}
 .catBtns .bEdit{background:#FFD700;color:#c00000}
@@ -76,18 +77,59 @@ label{font-weight:bold;font-size:14px}
 <button onclick="showSection('productsSection')">🛍️ المنتجات والأقسام</button>
 <button onclick="showSection('addSection')">➕ إضافة منتج</button>
 <button onclick="showSection('categoriesSection')">📂 التحكم في الأقسام والتغليف</button>
-<button onclick="showSection('backgroundSection')">🎨 اسم وخلفية المتجر</button>
+<button onclick="showSection('backgroundSection')">⚙️ صلاحيات وتخصيص المتجر</button>
+<button onclick="showSection('linksSection')">🔗 لينكات صفحات البراند</button>
 <a class="view" href="index.html">👀 شوف المتجر</a>
 <button onclick="closeMenu()">❌ اقفل القايمة</button></div>
 <div class="box" id="loginBox"><h2 style="text-align:center;color:#c00000">🔒 دخول الادمن</h2><input id="passInput" type="password" placeholder="اكتب الباسورد"><button class="btn-add" onclick="login()">دخول ✅</button><p id="loginMsg" style="text-align:center;color:red;font-weight:bold"></p></div>
 <div id="adminArea">
+<div id="linksSection" class="section"><div class="box">
+<h2 style="text-align:center;color:#c00000">🔗 لينكات صفحات البراند</h2>
+<p style="text-align:center;color:#777;font-size:13px">ضيف لينكات مباشرة لصفحاتك وتظهر للعميل في المتجر</p>
+<label>اسم الصفحة</label>
+<input id="linkTitle" placeholder="مثال: صفحتنا على فيسبوك">
+<label>اللينك</label>
+<input id="linkUrl" placeholder="https://facebook.com/...">
+<label>الأيقونة</label>
+<select id="linkIcon">
+<option value="📘">📘 فيسبوك</option>
+<option value="📸">📸 انستجرام</option>
+<option value="🎵">🎵 تيك توك</option>
+<option value="💬">💬 واتساب</option>
+<option value="▶️">▶️ يوتيوب</option>
+<option value="🐦">🐦 تويتر / X</option>
+<option value="🧵">🧵 ثريدز</option>
+<option value="✈️">✈️ تليجرام</option>
+<option value="📍">📍 العنوان على الخريطة</option>
+<option value="🔗">🔗 لينك تاني</option>
+</select>
+<button class="btn-add" onclick="addBrandLink()">➕ اضافة اللينك</button>
+<div id="linksList"></div>
+</div></div>
 <div id="backgroundSection" class="section">
 <div class="box">
-<h2 style="text-align:center;color:#c00000">🏪 اسم المتجر</h2>
-<label>اكتب اسم المتجر زي ما عايز العميل يشوفه</label>
+<h2 style="text-align:center;color:#c00000">🏪 تخصيص المتجر</h2>
+<label>اسم المتجر</label>
 <input id="storeNameInput" placeholder="مثال: Abood Gift">
-<button class="btn-add" onclick="saveStoreName()">حفظ اسم المتجر ✅</button>
+<label>الجملة اللي تحت الاسم</label>
+<input id="taglineInput" placeholder="مثال: هديتك توصل بكل حب ❤️">
+<label>شريط العروض</label>
+<input id="bannerInput" placeholder="مثال: 🔥 عروض التخفيضات 🔥">
+<label>رقم الواتساب اللي الأوردرات توصله</label>
+<input id="whatsappInput" placeholder="مثال: 01509001114">
+<button class="btn-add" onclick="saveStoreSettings()">حفظ تخصيص المتجر ✅</button>
 <p id="storeNameMsg" style="text-align:center;font-weight:bold;color:#075E54"></p>
+</div>
+<div class="box">
+<h2 style="text-align:center;color:#c00000">🔒 تغيير باسورد الأدمن</h2>
+<label>الباسورد الحالي</label>
+<input id="oldPass" type="password" placeholder="اكتب الباسورد الحالي">
+<label>الباسورد الجديد</label>
+<input id="newPass" type="password" placeholder="اكتب الباسورد الجديد">
+<label>اكتب الباسورد الجديد تاني</label>
+<input id="newPass2" type="password" placeholder="تأكيد الباسورد الجديد">
+<button class="btn-del" onclick="changePassword()">تغيير الباسورد 🔒</button>
+<p style="text-align:center;color:#c00000;font-weight:bold;font-size:13px">⚠️ احفظ الباسورد الجديد كويس، هو ده اللي هتدخل بيه بعد كده</p>
 </div>
 <div class="box">
 <h2 style="text-align:center;color:#c00000">🎨 خلفية المتجر</h2>
@@ -173,23 +215,29 @@ label{font-weight:bold;font-size:14px}
 function openMenu(){drawer.style.display='block';overlay.style.display='block';}
 function closeMenu(){drawer.style.display='none';overlay.style.display='none';}
 function showSection(id){document.querySelectorAll('.section').forEach(s=>s.style.display='none');document.getElementById(id).style.display='block';closeMenu();scrollTo({top:0});}
-function login(){if(passInput.value.trim()==="abood123"){loginBox.style.display='none';adminArea.style.display='block';showSection('addSection');}else loginMsg.innerText='الباسورد غلط';}
+let adminPassword='abood123';
+function login(){if(passInput.value.trim()===adminPassword){loginBox.style.display='none';adminArea.style.display='block';showSection('addSection');}else loginMsg.innerText='الباسورد غلط';}
 var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
 var catsDb=firebase.database().ref('categories');
 var settingsDb=firebase.database().ref('settings');
-let products={},categories={},editingKey=null,galleryImages=[],adminCat='الكل';
+var linksDb=firebase.database().ref('brandLinks');
+let products={},categories={},brandLinks={},editingKey=null,galleryImages=[],adminCat='الكل';
 const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان','شوكولاتة'];
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 function feeLabel(fee){return isNaN(Number(fee))||String(fee).trim()===''?fee:fee+' جنيه';}
 settingsDb.on('value',snap=>{
 let s=snap.val()||{};let fee=s.boxFee!==undefined?s.boxFee:50;
+adminPassword=s.adminPassword||'abood123';
 boxFeeInput.value=fee;
 boxFeeMsg.innerText='تسعيرة التغليف الحالية: '+feeLabel(fee);
 let name=s.storeName||'Abood Gift';
 storeNameInput.value=name;
+taglineInput.value=s.tagline||'هديتك توصل بكل حب ❤️';
+bannerInput.value=s.bannerText||'🔥 عروض التخفيضات - خصومات لفترة محدودة 🔥';
+whatsappInput.value=s.whatsapp||'01509001114';
 adminStoreName.innerText='🎁 '+name+' 🎁';
 document.title=name+' - Admin';
 storeNameMsg.innerText='اسم المتجر الحالي: '+name;
@@ -200,11 +248,59 @@ bgMsg.innerText='الخلفية الحالية شغالة في المتجر ✅'
 if(type=='color'&&value.startsWith('#'))bgColor.value=value;
 if(type=='image')bgUrl.value=value;
 });
-async function saveStoreName(){
+async function saveStoreSettings(){
 let name=storeNameInput.value.trim();
 if(!name){alert('اكتب اسم المتجر الاول');return;}
-await settingsDb.update({storeName:name});
-alert('اتغير اسم المتجر لـ '+name+' ✅');
+await settingsDb.update({storeName:name,tagline:taglineInput.value.trim(),bannerText:bannerInput.value.trim(),whatsapp:whatsappInput.value.trim()});
+alert('اتحفظ تخصيص المتجر ✅');
+}
+async function changePassword(){
+if(oldPass.value.trim()!==adminPassword){alert('الباسورد الحالي غلط');return;}
+if(newPass.value.trim().length<4){alert('الباسورد الجديد قصير، خليه 4 حروف او ارقام على الأقل');return;}
+if(newPass.value.trim()!==newPass2.value.trim()){alert('الباسورد الجديد مش زي التأكيد');return;}
+if(!confirm('متأكد تغير الباسورد؟ هتدخل بالجديد بعد كده'))return;
+await settingsDb.update({adminPassword:newPass.value.trim()});
+oldPass.value=newPass.value=newPass2.value='';
+alert('اتغير الباسورد ✅ احفظه كويس');
+}
+function linksListArr(){
+return Object.keys(brandLinks).map(key=>({key:key,...brandLinks[key]})).sort((a,b)=>(a.order||999)-(b.order||999));
+}
+function renderLinks(){
+let list=linksListArr();
+linksList.innerHTML='<h3 style="color:#c00000">اللينكات الموجودة</h3>'+(list.length?list.map(l=>`
+<div class="catRow ${l.hidden?'hiddenCat':''}"><b>${l.icon||'🔗'} ${l.title}</b>${l.hidden?' <span style="color:#888;font-size:12px">- مخفي 🙈</span>':''}<br><a href="${l.url}" target="_blank">${l.url}</a>
+<div class="catBtns">
+<button class="bMove" onclick="moveLink('${l.key}',-1)">⬆️</button>
+<button class="bMove" onclick="moveLink('${l.key}',1)">⬇️</button>
+<button class="bEdit" onclick="editLink('${l.key}')">✏️ تعديل</button>
+<button class="${l.hidden?'bShow':'bHide'}" onclick="linksDb.child('${l.key}').update({hidden:${!l.hidden}})">${l.hidden?'👁️ اظهر':'🙈 اخفي'}</button>
+<button class="bDel" onclick="if(confirm('تمسح اللينك ده؟'))linksDb.child('${l.key}').remove()">🗑️ مسح</button>
+</div></div>`).join(''):'<p style="text-align:center;color:#888">لسه مفيش لينكات، ضيف اول لينك فوق</p>');
+}
+linksDb.on('value',snap=>{brandLinks=snap.val()||{};renderLinks();});
+async function addBrandLink(){
+let title=linkTitle.value.trim(),url=linkUrl.value.trim();
+if(!title||!url){alert('اكتب اسم الصفحة واللينك');return;}
+if(!url.startsWith('http'))url='https://'+url;
+await linksDb.push({title:title,url:url,icon:linkIcon.value,hidden:false,order:linksListArr().length});
+linkTitle.value=linkUrl.value='';
+alert('اتضاف اللينك ✅ هيظهر للعميل في المتجر');
+}
+async function editLink(key){
+let l=brandLinks[key];if(!l)return;
+let title=prompt('اسم الصفحة:',l.title);if(!title)return;
+let url=prompt('اللينك:',l.url);if(!url)return;
+if(!url.startsWith('http'))url='https://'+url;
+await linksDb.child(key).update({title:title.trim(),url:url.trim()});
+alert('اتعدل اللينك ✅');
+}
+async function moveLink(key,dir){
+let list=linksListArr();
+let idx=list.findIndex(l=>l.key==key),other=idx+dir;
+if(other<0||other>=list.length)return;
+let tmp=list[idx];list[idx]=list[other];list[other]=tmp;
+for(let i=0;i<list.length;i++)await linksDb.child(list[i].key).update({order:i});
 }
 async function saveBackground(type,value){
 await settingsDb.update({bgType:type,bgValue:value});
