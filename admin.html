@@ -37,6 +37,10 @@ button{width:100%;padding:13px;border:0;border-radius:12px;font-weight:bold;font
 .catRow{display:flex;gap:8px;align-items:center;background:#fff5f5;border:2px solid #FFD700;border-radius:14px;padding:10px;margin:8px 0}
 .catRow b{flex:1;color:#c00000}
 .catRow button{width:auto;padding:9px 14px;margin:0;background:#ff4757;color:white;font-size:13px}
+.searchBox{background:white;border:3px solid #FFD700;border-radius:18px;padding:12px;margin-top:15px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
+#adminCats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.adminCatBtn{width:auto;background:white;color:#c00000;border:2px solid #FFD700;padding:9px 15px;border-radius:22px;font-size:14px;margin:0}
+.adminCatBtn.active{background:#c00000;color:white}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:15px}
 .card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.1);border:2px solid #FFD700;text-align:center;padding-bottom:10px}
 .card img{width:100%;height:110px;object-fit:contain;background:white}
@@ -57,7 +61,7 @@ label{font-weight:bold;font-size:14px}
 <div id="overlay" onclick="closeMenu()"></div>
 <div id="drawer"><h3>القايمة</h3>
 <button onclick="showSection('ordersSection')">📦 الأوردرات <span id="ordersCount"></span></button>
-<button onclick="showSection('productsSection')">🛍️ المنتجات</button>
+<button onclick="showSection('productsSection')">🛍️ المنتجات والأقسام</button>
 <button onclick="showSection('addSection')">➕ إضافة منتج</button>
 <button onclick="showSection('categoriesSection')">📂 الأقسام والتغليف</button>
 <a class="view" href="index.html">👀 شوف المتجر</a>
@@ -108,6 +112,10 @@ label{font-weight:bold;font-size:14px}
 <div id="ordersSection" class="section"><div id="ordersList"></div></div>
 <div id="productsSection" class="section">
 <h2 style="text-align:center;color:#c00000">🛍️ المنتجات الحالية</h2>
+<div class="searchBox">
+<input id="adminSearch" placeholder="🔍 دور على منتج بالاسم او القسم او الكود AB-1" oninput="renderAdminProducts()">
+<div id="adminCats"></div>
+</div>
 <div id="list"></div>
 </div>
 </div>
@@ -122,13 +130,12 @@ var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
 var catsDb=firebase.database().ref('categories');
 var settingsDb=firebase.database().ref('settings');
-let products={},categories={},editingKey=null,galleryImages=[];
+let products={},categories={},editingKey=null,galleryImages=[],adminCat='الكل';
 const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان','شوكولاتة'];
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 function feeLabel(fee){return isNaN(Number(fee))||String(fee).trim()===''?fee:fee+' جنيه';}
 settingsDb.on('value',snap=>{
-let s=snap.val()||{};
-let fee=s.boxFee!==undefined?s.boxFee:50;
+let s=snap.val()||{};let fee=s.boxFee!==undefined?s.boxFee:50;
 boxFeeInput.value=fee;
 boxFeeMsg.innerText='تسعيرة التغليف الحالية: '+feeLabel(fee);
 });
@@ -153,9 +160,28 @@ function renderCatsList(){
 let savedKeys=Object.keys(categories);
 catsList.innerHTML='<h3 style="color:#c00000">الأقسام الموجودة</h3>'+allCategories().map(c=>{
 let key=savedKeys.find(k=>categories[k]==c);
-let inProducts=Object.values(products).some(p=>p.category==c);
-return `<div class="catRow"><b>📂 ${c}</b>${key?`<button onclick="deleteCategory('${key}','${c}')">🗑️ مسح</button>`:inProducts?'<span style="font-size:12px;color:#888">فيه منتجات</span>':'<span style="font-size:12px;color:#888">أساسي</span>'}</div>`;
+let count=Object.values(products).filter(p=>p.category==c).length;
+return `<div class="catRow"><b>📂 ${c} <span style="color:#888;font-size:12px">(${count} منتج)</span></b>${key?`<button onclick="deleteCategory('${key}','${c}')">🗑️ مسح</button>`:count?'<span style="font-size:12px;color:#888">فيه منتجات</span>':'<span style="font-size:12px;color:#888">أساسي</span>'}</div>`;
 }).join('');
+}
+function renderAdminCats(){
+let cats=['الكل',...allCategories().filter(c=>Object.values(products).some(p=>p.category==c))];
+adminCats.innerHTML=cats.map(c=>{
+let count=c=='الكل'?Object.keys(products).length:Object.values(products).filter(p=>p.category==c).length;
+return `<button class="adminCatBtn ${c==adminCat?'active':''}" onclick="adminCat='${c}';renderAdminCats();renderAdminProducts()">${c} (${count})</button>`;
+}).join('');
+}
+function renderAdminProducts(){
+let q=(adminSearch.value||'').trim().toLowerCase();
+let keys=Object.keys(products).filter(key=>{
+let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
+let inCat=adminCat=='الكل'||p.category==adminCat;
+let inSearch=!q||(p.name+' '+(p.category||'')+' '+(p.desc||'')+' '+code).toLowerCase().includes(q);
+return inCat&&inSearch;
+});
+list.innerHTML=keys.length?'':'<p style="text-align:center;grid-column:1/-1">مفيش منتجات مطابقة للبحث</p>';
+keys.forEach(key=>{let p=products[key];let code='AB-'+(Object.keys(products).indexOf(key)+1);
+list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'} - ${code}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'📦 باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
 }
 async function addCategory(){
 let name=newCat.value.trim();
@@ -167,7 +193,7 @@ function deleteCategory(key,name){
 if(Object.values(products).some(p=>p.category==name)){alert('القسم ده فيه منتجات');return;}
 if(confirm('تمسح قسم '+name+'؟'))catsDb.child(key).remove();
 }
-catsDb.on('value',snap=>{categories=snap.val()||{};renderCategoryOptions();renderCatsList();});
+catsDb.on('value',snap=>{categories=snap.val()||{};renderCategoryOptions();renderCatsList();renderAdminCats();});
 ordersDb.on('value',snap=>{
 let data=snap.val()||{};let keys=Object.keys(data).reverse();
 ordersCount.innerText=keys.length?'('+keys.length+')':'';
@@ -207,9 +233,7 @@ if(!j.secure_url)throw new Error(j.error?j.error.message:'الرفع فشل');
 return j.secure_url;
 }
 db.on('value',snap=>{
-products=snap.val()||{};list.innerHTML='';renderCategoryOptions();renderCatsList();
-Object.keys(products).forEach(key=>{let p=products[key];
-list.innerHTML+=`<div class="card"><img src="${p.img}"><h3>${p.name}</h3><p class="desc">📂 ${p.category||'من غير قسم'}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'📦 باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} جنيه</p><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;});
+products=snap.val()||{};renderCategoryOptions();renderCatsList();renderAdminCats();renderAdminProducts();
 });
 async function saveProduct(){
 try{
