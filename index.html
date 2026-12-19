@@ -937,5 +937,17 @@ let result=tgPush(order);
 try{sendTelegram(order);}catch(e){}
 return result;
 };
-</script></body>
+</script>
+<script>
+document.addEventListener('click',function(e){
+  var t=e.target.closest('button,a,div');
+  if(!t)return;
+  var x=t.textContent.trim();
+  if(x.includes('الرجوع للأعلى')||x==='⬆️'||x==='↑'||x==='⬆'){
+    e.preventDefault();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+});
+</script>
+</body>
 </html>
