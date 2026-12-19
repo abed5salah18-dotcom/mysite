@@ -160,6 +160,11 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 <input id="vodafoneInput" type="tel" placeholder="سيبه فاضي لو مش عايزه يظهر">
 <label>رقم انستا باي</label>
 <input id="instapayInput" type="tel" placeholder="سيبه فاضي لو مش عايزه يظهر">
+<label>✈️ توكن بوت تيليجرام</label>
+<input id="telegramTokenInput" placeholder="توكن البوت">
+<label>✈️ Chat ID تيليجرام</label>
+<input id="telegramChatInput" placeholder="873165394">
+<button class="btn-color" onclick="testTelegram()">✈️ ابعت رسالة تجربة</button>
 <button class="btn-add" onclick="saveGiftSettings()">حفظ الارقام ✅</button>
 </div>
 <details class="advanced">
@@ -220,7 +225,7 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 <p id="storeNameMsg" style="text-align:center;font-weight:bold;color:rgb(74,222,128)"></p></div>
 <div class="box"><h2 style="text-align:center">🖼️ اللوجو</h2><img id="logoPreview"><input id="logoFile" type="file" accept="image/*"><button class="btn-done" id="logoUploadBtn" onclick="uploadLogo()">رفع اللوجو ✅</button><input id="logoUrl" placeholder="او لينك اللوجو"><button class="btn-edit" onclick="saveLogoUrl()">حفظ اللينك ✅</button><button class="btn-del" onclick="settingsDb.update({logoUrl:''});alert('اتشال اللوجو')">شيل اللوجو</button></div>
 <details class="advanced"><summary>🎨 الألوان والخلفية</summary>
-<div class="two"><div><label>اللون الأساسي</label><input id="primaryColorInput" type="color" value="#c00000"></div><div><label>اللون التاني</label><input id="accentColorInput" type="color" value="#FFD700"></div></div>
+<div class="two"><div><label>اللون الأساسي</label><input id="primaryColorInput" type="color" value="#d4af37"></div><div><label>اللون التاني</label><input id="accentColorInput" type="color" value="#FFD700"></div></div>
 <button class="btn-add" onclick="saveColors()">حفظ الألوان ✅</button>
 <div id="bgPreview">👑 Abood Gift</div>
 <div class="bgPresets">
@@ -366,7 +371,7 @@ storeNameMsg.innerText='الاسم الحالي: '+name;
 logoUrl.value=settings.logoUrl||'';
 logoPreview.src=settings.logoUrl||'';
 logoPreview.style.display=settings.logoUrl?'block':'none';
-primaryColorInput.value=settings.primaryColor||'#c00000';
+primaryColorInput.value=settings.primaryColor||'#d4af37';
 accentColorInput.value=settings.accentColor||'#FFD700';
 showFeaturedInput.checked=settings.showFeatured!==false;
 showBoxInput.checked=settings.showBox!==false;
@@ -382,6 +387,8 @@ phrasesInput.value=settings.cardPhrases||'خُلقتِ لتكوني أميرة\n
 addonsInput.value=settings.addons||'🍫 شوكولاتة|50\n🌹 وردة|40\n👑 كارت فخم|30\n🎈 بالونة|35\n🧸 دبدوب صغير|120';
 vodafoneInput.value=settings.vodafoneCash||'';
 instapayInput.value=settings.instapay||'';
+telegramTokenInput.value=settings.telegramToken||'9016973734:AAFH7T6qf2SSS6lLwithOeYKwo0H-6Ob28E';
+telegramChatInput.value=settings.telegramChatId||'873165394';
 voicePriceInput.value=settings.voicePrice||0;
 let type=settings.bgType||'color',value=settings.bgValue||'#070708';
 bgPreview.style.background=type=='image'?'url('+value+') center/cover':value;
@@ -391,6 +398,12 @@ if(type=='color'&&value.startsWith('#'))bgColor.value=value;
 if(type=='image')bgUrl.value=value;
 renderDashboard();
 });
+async function testTelegram(){
+let token=telegramTokenInput.value.trim(),chat=telegramChatInput.value.trim();
+let r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text:'✅ تجربة ناجحة من أدمن Abood Gift 🎁'})});
+let d=await r.json();
+alert(d.ok?'وصلت الرسالة على تيليجرام ✅':'في مشكلة ❌');
+}
 async function saveGiftSettings(){
 await settingsDb.update({
 whatsapp:whatsappInput.value.trim(),
@@ -398,6 +411,8 @@ cardPhrases:phrasesInput.value.trim(),
 addons:addonsInput.value.trim(),
 vodafoneCash:vodafoneInput.value.trim(),
 instapay:instapayInput.value.trim(),
+telegramToken:telegramTokenInput.value.trim(),
+telegramChatId:telegramChatInput.value.trim(),
 voicePrice:Number(voicePriceInput.value)||0,
 paymentNote:'الدفع فودافون كاش او انستا باي'
 });
@@ -949,51 +964,6 @@ formTitle.innerText='➕ منتج جديد';
 saveBtn.innerText='حفظ المنتج ✅';
 cancelBtn.style.display='none';
 }
-</script>
-<script>
-/* خانات تيليجرام في الأدمن */
-(function(){
-var tgRef=firebase.database().ref('settings');
-function addTelegramFields(){
-if(document.getElementById('tgTokenInput'))return;
-var inputs=[...document.querySelectorAll('input')];
-var insta=inputs.find(i=>i.placeholder&&i.placeholder.includes('انستا'));
-if(!insta)return;
-var box=document.createElement('div');
-box.innerHTML=
-'<h3 style="color:#f0cd5f;margin:18px 0 6px">✈️ اشعارات تيليجرام</h3>'
-+'<label>توكن البوت</label>'
-+'<input id="tgTokenInput" placeholder="توكن البوت من BotFather" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #d4af37;background:#111;color:#fff">'
-+'<label>Chat ID بتاعك</label>'
-+'<input id="tgChatInput" placeholder="873165394" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #d4af37;background:#111;color:#fff">'
-+'<button id="tgSaveBtn" style="width:100%;padding:13px;margin:6px 0;border:0;border-radius:25px;background:linear-gradient(135deg,#b8912a,#f0cd5f);font-weight:bold;cursor:pointer">💾 حفظ تيليجرام</button>'
-+'<button id="tgTestBtn" style="width:100%;padding:13px;margin:6px 0;border:1px solid #d4af37;border-radius:25px;background:#1b1708;color:#f0cd5f;font-weight:bold;cursor:pointer">✈️ ابعت رسالة تجربة</button>';
-insta.after(box);
-tgRef.once('value').then(function(s){
-var d=s.val()||{};
-document.getElementById('tgTokenInput').value=d.telegramToken||'9016973734:AAFH7T6qf2SSS6lLwithOeYKwo0H-6Ob28E';
-document.getElementById('tgChatInput').value=d.telegramChatId||'873165394';
-});
-document.getElementById('tgSaveBtn').onclick=function(){
-tgRef.update({
-telegramToken:document.getElementById('tgTokenInput').value.trim(),
-telegramChatId:document.getElementById('tgChatInput').value.trim()
-}).then(function(){alert('اتحفظ تيليجرام ✅');});
-};
-document.getElementById('tgTestBtn').onclick=function(){
-var token=document.getElementById('tgTokenInput').value.trim();
-var chat=document.getElementById('tgChatInput').value.trim();
-fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({chat_id:chat,text:'✅ تجربة ناجحة من أدمن Abood Gift، اشعارات تيليجرام شغالة 🎁'})
-}).then(function(r){return r.json();}).then(function(d){
-alert(d.ok?'وصلت الرسالة على تيليجرام ✅':'في مشكلة، اتاكد من التوكن والرقم ❌');
-}).catch(function(){alert('في مشكلة في الاتصال ❌');});
-};
-}
-setInterval(addTelegramFields,1000);
-})();
 </script>
 </body>
 </html>
