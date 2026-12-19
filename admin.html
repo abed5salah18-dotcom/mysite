@@ -12,6 +12,7 @@ body{margin:0;font-family:Arial;background:rgb(7,7,8);background-image:radial-gr
 .header{position:sticky;top:0;z-index:600;background:rgb(11,11,13);color:rgb(240,205,95);text-align:center;padding:13px 10px;border-radius:0 0 16px 16px;margin:-10px -10px 0;border-bottom:2px solid rgb(212,175,55)}
 .header h1{margin:0;font-size:20px}
 .header p{margin:3px 0 0;color:white;font-weight:bold;font-size:12px}
+#backBtn{display:none;position:absolute;top:12px;right:12px;width:auto;background:rgb(212,175,55);color:black;border:0;padding:9px 16px;border-radius:25px;font-weight:bold;font-size:14px;cursor:pointer;margin:0}
 #nav{display:none;position:fixed;bottom:0;right:0;left:0;z-index:700;background:rgb(11,11,13);border-top:2px solid rgb(212,175,55);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 #nav button{flex:1;background:transparent;color:rgb(204,204,204);border:0;padding:5px 2px;border-radius:12px;font-size:11px;margin:0;line-height:1.25}
 #nav button .ic{display:block;font-size:21px}
@@ -112,7 +113,7 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 </head>
 <body>
 <div id="printArea"></div>
-<div class="header"><h1 id="adminStoreName">👑 Abood Gift 👑</h1><p>لوحة تحكم المتجر</p></div>
+<div class="header"><button id="backBtn" onclick="goBack()">➡️ رجوع</button><h1 id="adminStoreName">👑 Abood Gift 👑</h1><p>لوحة تحكم المتجر</p></div>
 <div class="box" id="loginBox">
 <h2 style="text-align:center">🔒 دخول الادمن</h2>
 <input id="passInput" type="password" placeholder="اكتب الباسورد">
@@ -302,13 +303,22 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 </div>
 <script>
 let adminPassword='abood123',settings={},orders={};
+let sectionHistory=[],currentSection='';
 const MORE_SECTIONS=['moreSection','categoriesSection','salesSection','giftSection','backgroundSection','linksSection','settingsSection'];
-function showSection(id){
+function showSection(id,fromBack){
+if(currentSection&&currentSection!=id&&!fromBack)sectionHistory.push(currentSection);
+currentSection=id;
 document.querySelectorAll('.section').forEach(s=>s.style.display='none');
 document.getElementById(id).style.display='block';
 let active=MORE_SECTIONS.includes(id)?'moreSection':id;
 document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.sec==active));
+backBtn.style.display=sectionHistory.length?'block':'none';
 scrollTo({top:0});
+}
+function goBack(){
+let prev=sectionHistory.pop();
+if(prev)showSection(prev,true);
+backBtn.style.display=sectionHistory.length?'block':'none';
 }
 function login(){
 if(passInput.value.trim()===adminPassword){
