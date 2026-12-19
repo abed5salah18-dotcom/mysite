@@ -950,5 +950,50 @@ saveBtn.innerText='حفظ المنتج ✅';
 cancelBtn.style.display='none';
 }
 </script>
+<script>
+/* خانات تيليجرام في الأدمن */
+(function(){
+var tgRef=firebase.database().ref('settings');
+function addTelegramFields(){
+if(document.getElementById('tgTokenInput'))return;
+var inputs=[...document.querySelectorAll('input')];
+var insta=inputs.find(i=>i.placeholder&&i.placeholder.includes('انستا'));
+if(!insta)return;
+var box=document.createElement('div');
+box.innerHTML=
+'<h3 style="color:#f0cd5f;margin:18px 0 6px">✈️ اشعارات تيليجرام</h3>'
++'<label>توكن البوت</label>'
++'<input id="tgTokenInput" placeholder="توكن البوت من BotFather" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #d4af37;background:#111;color:#fff">'
++'<label>Chat ID بتاعك</label>'
++'<input id="tgChatInput" placeholder="873165394" style="width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #d4af37;background:#111;color:#fff">'
++'<button id="tgSaveBtn" style="width:100%;padding:13px;margin:6px 0;border:0;border-radius:25px;background:linear-gradient(135deg,#b8912a,#f0cd5f);font-weight:bold;cursor:pointer">💾 حفظ تيليجرام</button>'
++'<button id="tgTestBtn" style="width:100%;padding:13px;margin:6px 0;border:1px solid #d4af37;border-radius:25px;background:#1b1708;color:#f0cd5f;font-weight:bold;cursor:pointer">✈️ ابعت رسالة تجربة</button>';
+insta.after(box);
+tgRef.once('value').then(function(s){
+var d=s.val()||{};
+document.getElementById('tgTokenInput').value=d.telegramToken||'9016973734:AAFH7T6qf2SSS6lLwithOeYKwo0H-6Ob28E';
+document.getElementById('tgChatInput').value=d.telegramChatId||'873165394';
+});
+document.getElementById('tgSaveBtn').onclick=function(){
+tgRef.update({
+telegramToken:document.getElementById('tgTokenInput').value.trim(),
+telegramChatId:document.getElementById('tgChatInput').value.trim()
+}).then(function(){alert('اتحفظ تيليجرام ✅');});
+};
+document.getElementById('tgTestBtn').onclick=function(){
+var token=document.getElementById('tgTokenInput').value.trim();
+var chat=document.getElementById('tgChatInput').value.trim();
+fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({chat_id:chat,text:'✅ تجربة ناجحة من أدمن Abood Gift، اشعارات تيليجرام شغالة 🎁'})
+}).then(function(r){return r.json();}).then(function(d){
+alert(d.ok?'وصلت الرسالة على تيليجرام ✅':'في مشكلة، اتاكد من التوكن والرقم ❌');
+}).catch(function(){alert('في مشكلة في الاتصال ❌');});
+};
+}
+setInterval(addTelegramFields,1000);
+})();
+</script>
 </body>
 </html>
