@@ -903,5 +903,39 @@ f.style.display=waNumber?'flex':'none';
 },1000);
 updateCartBtn();
 </script>
-</body>
+<script>
+/* اشعارات تيليجرام */
+var TG_TOKEN='9016973734:AAFH7T6qf2SSS6lLwithOeYKwo0H-6Ob28E';
+var TG_CHAT='873165394';
+function sendTelegram(order){
+let msg='🔔 أوردر جديد من Abood Gift 🎁\n\n'
++'📦 المنتج: '+(order.product||'-')+'\n'
++'🏷️ الكود: '+(order.code||'-')+'\n'
++'🎨 اللون: '+(order.color||'-')+'\n'
++'💰 المجموع: '+(order.price||'-')+' جنيه\n'
++(order.deliveryArea?'🚚 التوصيل: '+order.deliveryArea+' ('+(order.deliveryFee||0)+' جنيه)\n':'')
++(order.coupon?'🎟️ كوبون: '+order.coupon+' خصم '+(order.discount||0)+' جنيه\n':'')
++'\n👤 الاسم: '+(order.name||'-')+'\n'
++'📱 الموبايل: '+(order.phone||'-')+'\n'
++'📍 العنوان: '+(order.address||'-')+'\n'
++'📝 ملاحظة: '+(order.note||'-')+'\n'
++(order.cardPhrase?'👑 جملة الكارت: '+order.cardPhrase+'\n':'')
++(order.addons?'✨ اضافات: '+order.addons+'\n':'')
++(order.receiverName?'🎁 المستلم: '+order.receiverName+' - '+(order.receiverPhone||'')+'\n':'')
++(order.surprise=='ايوه'?'🤫 مفاجأة: متقولوش مين اللي باعت\n':'')
++(order.deliveryDate?'📅 التوصيل: '+order.deliveryDate+' '+(order.deliveryTime||'')+'\n':'')
++'🕐 '+(order.date||'');
+fetch('https://api.telegram.org/bot'+TG_TOKEN+'/sendMessage',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({chat_id:TG_CHAT,text:msg})
+}).catch(function(){});
+}
+let tgPush=ordersDb.push.bind(ordersDb);
+ordersDb.push=function(order){
+let result=tgPush(order);
+try{sendTelegram(order);}catch(e){}
+return result;
+};
+</script></body>
 </html>
