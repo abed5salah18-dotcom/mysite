@@ -505,8 +505,7 @@ async function decreaseStock(items){
 let totals={};
 items.forEach(i=>totals[i.key]=(totals[i.key]||0)+i.qty);
 for(let key in totals){
-let p=products[key];
-if(p&&p.stock!==undefined&&p.stock!=='')await db.child(key).update({stock:String(Math.max(0,Number(p.stock)-totals[key]))});
+await firebase.database().ref('stockRequests').push({productKey:key,qty:totals[key],date:new Date().toLocaleString('ar-EG')});
 }
 }
 function saveCart(){localStorage.setItem('aboodCart',JSON.stringify(cart));updateCartBtn();}
@@ -913,10 +912,11 @@ f.style.display=waNumber?'flex':'none';
 updateCartBtn();
 </script>
 <script>
-/* اشعارات تيليجرام */
-var TG_TOKEN='9016973734:AAEf6P1rXcwtumCf7h9XoPugnQ8ZCPd5VzE';
-var TG_CHAT='873165394';
+/* اشعارات تيليجرام - التوكن بيتقرا من الأدمن */
 function sendTelegram(order){
+let token=settings.tgToken||'';
+let chat=settings.tgChat||'873165394';
+if(!token||!chat)return;
 let msg='🔔 أوردر جديد من Abood Gift 🎁\n\n'
 +'📦 المنتج: '+(order.product||'-')+'\n'
 +'🏷️ الكود: '+(order.code||'-')+'\n'
@@ -934,10 +934,10 @@ let msg='🔔 أوردر جديد من Abood Gift 🎁\n\n'
 +(order.surprise=='ايوه'?'🤫 مفاجأة: متقولوش مين اللي باعت\n':'')
 +(order.deliveryDate?'📅 التوصيل: '+order.deliveryDate+' '+(order.deliveryTime||'')+'\n':'')
 +'🕐 '+(order.date||'');
-fetch('https://api.telegram.org/bot'+TG_TOKEN+'/sendMessage',{
+fetch('https://api.telegram.org/bot'+token+'/sendMessage',{
 method:'POST',
 headers:{'Content-Type':'application/json'},
-body:JSON.stringify({chat_id:TG_CHAT,text:msg})
+body:JSON.stringify({chat_id:chat,text:msg})
 }).catch(function(){});
 }
 let tgPush=ordersDb.push.bind(ordersDb);
