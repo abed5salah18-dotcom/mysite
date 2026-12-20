@@ -247,7 +247,7 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 </div>
 <script>
 let settings={},orders={},sectionCat=null;
-let MASTER_UID='XDn3BcbNZFXJQOMpQ35dYtI5Tjy2';
+let MASTER_UID='i1qafwXLG1cUGwnUt7NkrgJeLI03';
 let sectionHistory=[],currentSection='';
 const MORE_SECTIONS=['moreSection','categoriesSection','salesSection','giftSection','backgroundSection','linksSection','settingsSection'];
 function showSection(id,fromBack){
@@ -275,7 +275,7 @@ loginBox.style.display='none';adminArea.style.display='block';nav.style.display=
 document.querySelectorAll('#nav button').forEach(b=>{b.style.display=(sectionCat&&['dashboardSection','ordersSection','moreSection'].includes(b.dataset.sec))?'none':'block';});
 if(sectionCat){adminCat=sectionCat;renderCategoryOptions(sectionCat);pCategory.disabled=true;customCat.style.display='none';renderAdminCats();renderAdminProducts();showSection('productsSection');}
 else{pCategory.disabled=false;showSection('dashboardSection');}
-}catch(e){loginMsg.innerText='الايميل او الباسورد غلط ❌';}
+}catch(e){loginMsg.innerText='غلط: '+e.code;}
 }
 var firebaseConfig={apiKey:"AIzaSyAhXUSnefkwHh0ux-RkwJakNw1nuuXscvw",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266585006041",appId:"1:266585006041:web:8390dfd92a14dfe6ac03c8"};
 firebase.initializeApp(firebaseConfig);
