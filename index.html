@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1f44">
+<link rel="apple-touch-icon" href="icon.png.jpeg">
 <title>Abood Gift - متجر هدايا</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -949,5 +952,19 @@ document.addEventListener('click',function(e){
   }
 });
 </script>
-</body>
+<button id="installBtn" style="display:none;position:fixed;bottom:20px;left:20px;z-index:9999;background:#0a1f44;color:#fff;border:2px solid #d4af37;padding:12px 20px;border-radius:50px;font-size:16px;cursor:pointer">📲 ثبت التطبيق</button>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'block';
+});
+document.getElementById('installBtn').onclick = async () => {
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  document.getElementById('installBtn').style.display = 'none';
+};
+</script></body>
 </html>
