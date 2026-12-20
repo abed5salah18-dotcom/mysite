@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a1f44">
 <link rel="apple-touch-icon" href="icon.png.jpeg">
 <title>Abood Gift - متجر هدايا</title>
@@ -576,7 +576,7 @@ if(waNumber)window.open('https://wa.me/'+waNumber+'?text='+encodeURIComponent(ms
 else alert('اتسجل الأوردر ✅');
 cartBox.style.display='none';
 }
-function boxVariants(){
+  function boxVariants(){
 let variants=[];
 sortedKeys().forEach(key=>{
 let p=products[key],code='AB-'+(Object.keys(products).indexOf(key)+1),colors=parseColors(p),stock=productStock(p);
@@ -952,19 +952,26 @@ document.addEventListener('click',function(e){
   }
 });
 </script>
-<button id="installBtn" style="display:none;position:fixed;bottom:20px;left:20px;z-index:9999;background:#0a1f44;color:#fff;border:2px solid #d4af37;padding:12px 20px;border-radius:50px;font-size:16px;cursor:pointer">📲 ثبت التطبيق</button>
+<button id="installBtn" style="position:fixed;bottom:85px;left:14px;z-index:9999;background:#0a1f44;color:#fff;border:2px solid #d4af37;padding:12px 20px;border-radius:50px;font-size:16px;font-weight:bold;cursor:pointer">📲 ثبت التطبيق</button>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-let deferredPrompt;
+let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById('installBtn').style.display = 'block';
 });
 document.getElementById('installBtn').onclick = async () => {
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  document.getElementById('installBtn').style.display = 'none';
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  } else {
+    alert('دوس الـ 3 نقط فوق في كروم ⬅️ Install app أو Add to Home screen');
+  }
 };
-</script></body>
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  document.getElementById('installBtn').style.display = 'none';
+}
+</script>
+</body>
 </html>
