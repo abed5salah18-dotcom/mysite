@@ -965,5 +965,121 @@ saveBtn.innerText='حفظ المنتج ✅';
 cancelBtn.style.display='none';
 }
 </script>
+<script>
+let sectionCat=null;
+let loginRole=document.createElement('select');
+loginRole.id='loginRole';
+loginBox.insertBefore(loginRole,passInput);
+function refreshLoginRoles(){
+  let cur=loginRole.value;
+  loginRole.innerHTML='<option value="__master">👑 أنا صاحب المتجر</option>'+
+    catList().map(c=>'<option value="'+c.name.replace(/"/g,'')+'">📂 قسم: '+c.name+'</option>').join('');
+  if(cur)loginRole.value=cur;
+}
+catsDb.on('value',()=>setTimeout(refreshLoginRoles,300));
+setTimeout(refreshLoginRoles,800);
+function catPassword(name){
+  let found=Object.values(categories).find(c=>typeof c=='object'&&c.name==name);
+  return found&&found.password?String(found.password):'1234';
+}
+let oldAlert=window.alert;
+window.alert=function(msg){
+  if(sectionCat&&String(msg).includes('أوردر جديد'))return;
+  oldAlert(msg);
+};
+login=function(){
+  let role=loginRole.value;
+  if(role=='__master'){
+    if(passInput.value.trim()!==adminPassword){loginMsg.innerText='الباسورد غلط';return;}
+    sectionCat=null;
+  }else{
+    if(passInput.value.trim()!==catPassword(role)){loginMsg.innerText='باسورد القسم غلط';return;}
+    sectionCat=role;
+  }
+  loginBox.style.display='none';
+  adminArea.style.display='block';
+  nav.style.display='flex';
+  document.querySelectorAll('#nav button').forEach(b=>{
+    b.style.display=(sectionCat&&['dashboardSection','ordersSection','moreSection'].includes(b.dataset.sec))?'none':'block';
+  });
+  if(sectionCat){
+    adminCat=sectionCat;
+    renderCategoryOptions(sectionCat);
+    pCategory.disabled=true;
+    customCat.style.display='none';
+    renderAdminCats();renderAdminProducts();
+    showSection('productsSection');
+  }else{
+    pCategory.disabled=false;
+    showSection('dashboardSection');
+  }
+};
+let origRenderCatOptions=renderCategoryOptions;
+renderCategoryOptions=function(selected){
+  origRenderCatOptions(sectionCat||selected);
+  if(sectionCat){pCategory.value=sectionCat;pCategory.disabled=true;customCat.style.display='none';}
+};
+let origRenderAdminProducts=renderAdminProducts;
+renderAdminProducts=function(){
+  if(sectionCat)adminCat=sectionCat;
+  origRenderAdminProducts();
+};
+let origRenderAdminCats=renderAdminCats;
+renderAdminCats=function(){
+  if(sectionCat){adminCats.innerHTML='<button class="adminCatBtn active">📂 '+sectionCat+'</button>';return;}
+  origRenderAdminCats();
+};
+let origSaveProduct=saveProduct;
+saveProduct=async function(){
+  if(sectionCat){pCategory.value=sectionCat;customCat.style.display='none';}
+  await origSaveProduct();
+  if(sectionCat){pCategory.value=sectionCat;pCategory.disabled=true;}
+};
+let origEditProduct=editProduct;
+editProduct=function(key){
+  if(sectionCat&&products[key].category!==sectionCat){alert('المنتج ده مش في قسمك');return;}
+  origEditProduct(key);
+  if(sectionCat){pCategory.value=sectionCat;pCategory.disabled=true;}
+};
+async function changeCatPassword(name){
+  let pass=prompt('باسورد قسم '+name+' الجديد:',catPassword(name));
+  if(!pass||pass.trim().length<4){alert('اكتب باسورد 4 حروف او ارقام على الاقل');return;}
+  let entry=await ensureCat(name);
+  await catsDb.child(entry.key).update({password:pass.trim()});
+  alert('اتغير باسورد قسم '+name+' ✅');
+}
+function enterCategory(name){
+  adminCat=name;
+  renderAdminCats();renderAdminProducts();
+  showSection('productsSection');
+}
+async function ensure15Cats(){
+  let list=catList();
+  if(list.length>=15){alert('عندك '+list.length+' قسم خلاص ✅');return;}
+  for(let i=list.length;i<15;i++){
+    let name='قسم '+(i+1);
+    if(allCategories().includes(name))name='قسم جديد '+(i+1);
+    await catsDb.push({name:name,hidden:true,order:i,password:'1234'});
+  }
+  alert('بقى عندك 15 قسم ✅ الجداد مخفيين وباسوردهم 1234');
+}
+renderCatsList=function(){
+  catsList.innerHTML='<button class="btn-add" onclick="ensure15Cats()">👑 جهزلي 15 قسم</button>'+
+  catList().map(c=>{
+    let count=Object.values(products).filter(p=>p.category==c.name).length;
+    let safe=encodeURIComponent(c.name);
+    return `<div class="catRow ${c.hidden?'hiddenCat':''}"><b>📂 ${c.name}</b> <span style="color:rgb(136,136,136);font-size:12px">(${count})${c.hidden?' - مخفي 🙈':''} - الباسورد: ${catPassword(c.name)}</span>
+    <div class="catBtns">
+    <button class="bShow" onclick="enterCategory(decodeURIComponent('${safe}'))">👑 ادخل القسم</button>
+    <button class="bEdit" onclick="changeCatPassword(decodeURIComponent('${safe}'))">🔒 الباسورد</button>
+    <button class="bMove" onclick="moveCategory(decodeURIComponent('${safe}'),-1)">⬆️</button>
+    <button class="bMove" onclick="moveCategory(decodeURIComponent('${safe}'),1)">⬇️</button>
+    <button class="bEdit" onclick="renameCategory(decodeURIComponent('${safe}'))">✏️ الاسم</button>
+    <button class="${c.hidden?'bShow':'bHide'}" onclick="toggleCategory(decodeURIComponent('${safe}'))">${c.hidden?'👁️ اظهر':'🙈 اخفي'}</button>
+    <button class="bDel" onclick="deleteCategory(decodeURIComponent('${safe}'))">🗑️ مسح</button>
+    </div></div>`;
+  }).join('');
+};
+</script>
 </body>
 </html>
