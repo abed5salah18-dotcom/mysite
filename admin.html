@@ -272,6 +272,7 @@ sectionCat=snap.val();
 if(!sectionCat){loginMsg.innerText='الحساب ده مش مربوط بقسم، كلم صاحب المتجر';await firebase.auth().signOut();return;}
 }
 loginBox.style.display='none';adminArea.style.display='block';nav.style.display='flex';
+if(!sectionCat)listenOrders();
 document.querySelectorAll('#nav button').forEach(b=>{b.style.display=(sectionCat&&['dashboardSection','ordersSection','moreSection'].includes(b.dataset.sec))?'none':'block';});
 if(sectionCat){adminCat=sectionCat;renderCategoryOptions(sectionCat);pCategory.disabled=true;customCat.style.display='none';renderAdminCats();renderAdminProducts();showSection('productsSection');}
 else{pCategory.disabled=false;showSection('dashboardSection');}
@@ -609,7 +610,10 @@ ${o.receiverPhone?`<a class="waBtn" href="${waLink(o.receiverPhone)}" target="_b
 </details></div>`;
 });
 }
-let knownOrders=null;
+let knownOrders=null,ordersListening=false;
+function listenOrders(){
+if(ordersListening)return;
+ordersListening=true;
 ordersDb.on('value',snap=>{
 orders=snap.val()||{};
 let count=Object.keys(orders).length;
@@ -618,7 +622,8 @@ try{new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg').play
 alert('📦 أوردر جديد وصل');
 }
 knownOrders=count;renderOrders();renderDashboard();
-});
+},err=>{ordersListening=false;alert('مشكلة في قراءة الأوردرات: '+err.code);});
+}
 function previewMain(input){
 if(input.files[0]){mainPreview.src=URL.createObjectURL(input.files[0]);mainPreview.style.display='block';removeMainBtn.style.display='block';}
 }
