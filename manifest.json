@@ -2,11 +2,16 @@
   "name": "Abood Gift",
   "short_name": "Abood Gift",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0a1f44",
+  "background_color": "#070708",
   "theme_color": "#0a1f44",
   "icons": [
-    { "src": "icon.png.jpeg", "sizes": "192x192", "type": "image/jpeg" },
-    { "src": "icon.png.jpeg", "sizes": "512x512", "type": "image/jpeg" }
+    {
+      "src": "icon.png.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
   ]
 }
