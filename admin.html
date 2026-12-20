@@ -128,7 +128,7 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 <button class="moreBtn" onclick="showSection('salesSection')"><span class="ic">🚚</span> التوصيل والخصم والتغليف <span class="arrow">‹</span></button>
 <button class="moreBtn" onclick="showSection('backgroundSection')"><span class="ic">🎨</span> شكل المتجر واللوجو <span class="arrow">‹</span></button>
 <button class="moreBtn" onclick="showSection('linksSection')"><span class="ic">🔗</span> لينكات البراند <span class="arrow">‹</span></button>
-<button class="moreBtn" onclick="showSection('settingsSection')"><span class="ic">⚙️</span> الاعدادات والباسورد <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="showSection('settingsSection')"><span class="ic">⚙️</span> الاعدادات <span class="arrow">‹</span></button>
 </div></div>
 <div id="giftSection" class="section">
 <div class="box"><h2 style="text-align:center">📱 ارقامي</h2>
@@ -277,7 +277,7 @@ if(sectionCat){adminCat=sectionCat;renderCategoryOptions(sectionCat);pCategory.d
 else{pCategory.disabled=false;showSection('dashboardSection');}
 }catch(e){loginMsg.innerText='الايميل او الباسورد غلط ❌';}
 }
-var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
+var firebaseConfig={apiKey:"AIzaSyAhXUSnefkwHh0ux-RkwJakNw1nuuXscvw",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266585006041",appId:"1:266585006041:web:8390dfd92a14dfe6ac03c8"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
