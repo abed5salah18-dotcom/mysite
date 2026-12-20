@@ -272,11 +272,24 @@ sectionCat=snap.val();
 if(!sectionCat){loginMsg.innerText='الحساب ده مش مربوط بقسم، كلم صاحب المتجر';await firebase.auth().signOut();return;}
 }
 loginBox.style.display='none';adminArea.style.display='block';nav.style.display='flex';
-if(!sectionCat)listenOrders();
+if(!sectionCat){listenOrders();listenStockRequests();}
 document.querySelectorAll('#nav button').forEach(b=>{b.style.display=(sectionCat&&['dashboardSection','ordersSection','moreSection'].includes(b.dataset.sec))?'none':'block';});
 if(sectionCat){adminCat=sectionCat;renderCategoryOptions(sectionCat);pCategory.disabled=true;customCat.style.display='none';renderAdminCats();renderAdminProducts();showSection('productsSection');}
 else{pCategory.disabled=false;showSection('dashboardSection');}
 }catch(e){loginMsg.innerText='غلط: '+e.code;}
+}
+let stockListening=false;
+function listenStockRequests(){
+if(stockListening)return;
+stockListening=true;
+firebase.database().ref('stockRequests').on('child_added',snap=>{
+let r=snap.val()||{};
+if(!r.productKey){snap.ref.remove();return;}
+db.child(r.productKey).transaction(p=>{
+if(p&&p.stock!==undefined&&p.stock!=='')p.stock=String(Math.max(0,Number(p.stock)-(Number(r.qty)||1)));
+return p;
+}).then(()=>snap.ref.remove());
+});
 }
 var firebaseConfig={apiKey:"AIzaSyAhXUSnefkwHh0ux-RkwJakNw1nuuXscvw",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266585006041",appId:"1:266585006041:web:8390dfd92a14dfe6ac03c8"};
 firebase.initializeApp(firebaseConfig);
@@ -322,7 +335,7 @@ lowStockInput.value=settings.lowStockThreshold!==undefined?settings.lowStockThre
 phrasesInput.value=settings.cardPhrases||'خُلقتِ لتكوني أميرة\nأنتِ أجمل هدية في حياتي\nوجودك بيخلي الدنيا أحلى\nأميرتي الصغيرة، بحبك\nضحكتك أحلى من أي هدية\nأنتِ النور اللي في أيامي\nكل سنة وأنتِ طيبة يا أميرة\nسامحيني يا أغلى الناس\nأجمل عوض\nأحلى هدية لأحلى حد في حياتي\nخُلقتَ لتكون ملكا\nسندي وضهري في الدنيا';
 addonsInput.value=settings.addons||'🍫 شوكولاتة|50\n🌹 وردة|40\n👑 كارت فخم|30\n🎈 بالونة|35\n🧸 دبدوب صغير|120';
 vodafoneInput.value=settings.vodafoneCash||'';instapayInput.value=settings.instapay||'';
-telegramTokenInput.value=settings.telegramToken||'';telegramChatInput.value=settings.telegramChatId||'';
+telegramTokenInput.value=settings.telegramToken||settings.tgToken||'';telegramChatInput.value=settings.telegramChatId||settings.tgChat||'';
 voicePriceInput.value=settings.voicePrice||0;
 let type=settings.bgType||'color',value=settings.bgValue||'#070708';
 bgPreview.style.background=type=='image'?'url('+value+') center/cover':value;
@@ -337,7 +350,7 @@ let r=await fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'P
 let d=await r.json();alert(d.ok?'وصلت الرسالة على تيليجرام ✅':'في مشكلة ❌');
 }
 async function saveGiftSettings(){
-await settingsDb.update({whatsapp:whatsappInput.value.trim(),cardPhrases:phrasesInput.value.trim(),addons:addonsInput.value.trim(),vodafoneCash:vodafoneInput.value.trim(),instapay:instapayInput.value.trim(),telegramToken:telegramTokenInput.value.trim(),telegramChatId:telegramChatInput.value.trim(),voicePrice:Number(voicePriceInput.value)||0,paymentNote:'الدفع فودافون كاش او انستا باي'});
+await settingsDb.update({whatsapp:whatsappInput.value.trim(),cardPhrases:phrasesInput.value.trim(),addons:addonsInput.value.trim(),vodafoneCash:vodafoneInput.value.trim(),instapay:instapayInput.value.trim(),telegramToken:telegramTokenInput.value.trim(),telegramChatId:telegramChatInput.value.trim(),tgToken:telegramTokenInput.value.trim(),tgChat:telegramChatInput.value.trim(),voicePrice:Number(voicePriceInput.value)||0,paymentNote:'الدفع فودافون كاش او انستا باي'});
 alert('اتحفظ ✅');
 }
 async function saveStoreSettings(){
