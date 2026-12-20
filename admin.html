@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Abood Gift - Admin</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script><script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:rgb(7,7,8);background-image:radial-gradient(circle at 20% 0%,rgba(212,175,55,.25),transparent 35%),radial-gradient(rgba(255,215,110,.4) 1px,transparent 1.5px);background-size:auto,90px 90px;padding:10px;padding-bottom:92px;color:white}
@@ -1081,5 +1081,47 @@ renderCatsList=function(){
   }).join('');
 };
 </script>
-</body>
+<script>
+let MASTER_UID='BMxTmQZWO4flUPzZ1g84ug6fbfo2';
+loginRole.style.display='none';
+let emailInput=document.createElement('input');
+emailInput.id='emailInput';
+emailInput.type='email';
+emailInput.placeholder='الايميل';
+emailInput.value='owner@aboodgift.com';
+loginBox.insertBefore(emailInput,passInput);
+login=async function(){
+  loginMsg.innerText='⏳ جاري الدخول...';
+  try{
+    let cred=await firebase.auth().signInWithEmailAndPassword(emailInput.value.trim(),passInput.value);
+    let uid=cred.user.uid;
+    if(uid===MASTER_UID){
+      sectionCat=null;
+    }else{
+      let snap=await firebase.database().ref('sectionUsers/'+uid).once('value');
+      sectionCat=snap.val();
+      if(!sectionCat){loginMsg.innerText='الحساب ده مش مربوط بقسم، كلم صاحب المتجر';await firebase.auth().signOut();return;}
+    }
+    loginBox.style.display='none';
+    adminArea.style.display='block';
+    nav.style.display='flex';
+    document.querySelectorAll('#nav button').forEach(b=>{
+      b.style.display=(sectionCat&&['dashboardSection','ordersSection','moreSection'].includes(b.dataset.sec))?'none':'block';
+    });
+    if(sectionCat){
+      adminCat=sectionCat;
+      renderCategoryOptions(sectionCat);
+      pCategory.disabled=true;
+      customCat.style.display='none';
+      renderAdminCats();renderAdminProducts();
+      showSection('productsSection');
+    }else{
+      pCategory.disabled=false;
+      showSection('dashboardSection');
+    }
+  }catch(e){
+    loginMsg.innerText='الايميل او الباسورد غلط ❌';
+  }
+};
+</script></body>
 </html>
