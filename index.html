@@ -250,7 +250,7 @@ body{margin:0;font-family:Arial;background:rgb(7,7,8);background-image:radial-gr
 <button class="btn-close" onclick="closeOrder()">الغاء</button>
 </div></div>
 <script>
-var firebaseConfig={apiKey:"AIzaSyXunefwkhwbUx-RkwJakNw1nuxXscvve",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266588506041",appId:"1:266588506041:web:8309dfd92a14dfd6ca63c8c"};
+var firebaseConfig={apiKey:"AIzaSyAhXUSnefkwHh0ux-RkwJakNw1nuuXscvw",authDomain:"abood-gift.firebaseapp.com",databaseURL:"https://abood-gift-default-rtdb.firebaseio.com",projectId:"abood-gift",storageBucket:"abood-gift.firebasestorage.app",messagingSenderId:"266585006041",appId:"1:266585006041:web:8390dfd92a14dfe6ac03c8"};
 firebase.initializeApp(firebaseConfig);
 var db=firebase.database().ref('products');
 var ordersDb=firebase.database().ref('orders');
@@ -576,7 +576,7 @@ if(waNumber)window.open('https://wa.me/'+waNumber+'?text='+encodeURIComponent(ms
 else alert('اتسجل الأوردر ✅');
 cartBox.style.display='none';
 }
-  function boxVariants(){
+function boxVariants(){
 let variants=[];
 sortedKeys().forEach(key=>{
 let p=products[key],code='AB-'+(Object.keys(products).indexOf(key)+1),colors=parseColors(p),stock=productStock(p);
@@ -794,7 +794,12 @@ let realPush=ordersDb.push.bind(ordersDb);
 ordersDb.push=function(order){
 let p=orderBox.style.display=='block'?'c':cartBox.style.display=='block'?'k':boxBuilder.style.display=='block'?'b':'';
 if(p)Object.assign(order,extrasData(p));
-return realPush(order);
+return realPush(order).then(ref=>{
+let ph=String(order.phone||'').replace(/\D/g,'');
+if(ph.startsWith('20'))ph='0'+ph.slice(2);
+if(ph)firebase.database().ref('orderTracking/'+ph+'/'+ref.key).set({product:order.product||'',status:order.status||'جديد',price:order.price||0,paymentMethod:order.paymentMethod||'',date:order.date||''});
+return ref;
+});
 };
 let realOpen=window.open.bind(window);
 window.open=function(url,target){
@@ -816,7 +821,7 @@ setInterval(tickCountdown,1000);
 let favs=JSON.parse(localStorage.getItem('aboodFavs')||'[]');
 let ratings=JSON.parse(localStorage.getItem('aboodRatings')||'{}');
 let allRatings={},favsOnly=false;
-ratingsDb.on('value',snap=>{allRatings=snap.val()||{};decorateCards();});
+ratingsDb.on('value',snap=>{allRatings=snap.val()||{};decorateCards();},err=>{});
 function ratingKey(name){return name.replace(/[.#$\[\]\/]/g,'_');}
 function decorateCards(){
 document.querySelectorAll('.card').forEach(card=>{
@@ -885,11 +890,12 @@ shipBarWrap.innerHTML=(left>0?'🚚 فاضلك <b>'+left+' '+cur()+'</b> وال�
 }
 async function trackOrder(){
 let phone=trackPhone.value.replace(/\D/g,'');
+if(phone.startsWith('20'))phone='0'+phone.slice(2);
 if(!phone){alert('اكتب رقم موبايلك الاول');return;}
 trackResult.innerHTML='<p style="text-align:center">جارى البحث...</p>';
 try{
-let snap=await ordersDb.once('value');
-let mine=Object.values(snap.val()||{}).filter(o=>(o.phone||'').replace(/\D/g,'').endsWith(phone.slice(-10)));
+let snap=await firebase.database().ref('orderTracking/'+phone).once('value');
+let mine=Object.values(snap.val()||{});
 if(!mine.length){trackResult.innerHTML='<p style="text-align:center">مفيش أوردرات بالرقم ده</p>';return;}
 trackResult.innerHTML=mine.reverse().map(o=>`<div class="trackItem"><p><b>${o.product||''}</b></p><p>الحالة: <b style="color:rgb(240,205,95)">${o.status||'جديد'}</b></p><p>طريقة الدفع: ${o.paymentMethod||'-'}</p><p>المجموع: ${o.price} ${cur()}</p></div>`).join('');
 }catch(e){trackResult.innerHTML='<p style="text-align:center">حصلت مشكلة، جرب تاني</p>';}
