@@ -292,6 +292,13 @@ const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
 function feeLabel(fee){return isNaN(Number(fee))||String(fee).trim()===''?fee:fee+' '+(settings.currency||'جنيه');}
 function waLink(phone){let p=String(phone||'').replace(/\D/g,'');if(p.startsWith('0'))p='20'+p.slice(1);return 'https://wa.me/'+p;}
+function trackPhoneKey(phone){let p=String(phone||'').replace(/\D/g,'');if(p.startsWith('20'))p='0'+p.slice(2);return p;}
+function syncTracking(key,o){
+if(!o||!o.phone)return;
+let ph=trackPhoneKey(o.phone);
+if(!ph)return;
+firebase.database().ref('orderTracking/'+ph+'/'+key).update({product:o.product||'',status:o.status||'جديد',price:o.price||0,paymentMethod:o.paymentMethod||'',date:o.date||''});
+}
 function sortedKeys(){return Object.keys(products).sort((a,b)=>(products[a].sortOrder!==undefined?products[a].sortOrder:999)-(products[b].sortOrder!==undefined?products[b].sortOrder:999));}
 settingsDb.on('value',snap=>{
 settings=snap.val()||{};
@@ -563,7 +570,17 @@ Object.values(orders).forEach(o=>{rows.push([o.product||'',o.status||'جديد',
 let csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='abood-orders.csv';a.click();
 }
-function setStatus(key,status){ordersDb.child(key).update({status:status});}
+function setStatus(key,status){
+ordersDb.child(key).update({status:status});
+let o=orders[key];
+if(o)syncTracking(key,{...o,status:status});
+}
+function deleteOrder(key){
+if(!confirm('تمسح الأوردر ده نهائي؟'))return;
+let o=orders[key];
+ordersDb.child(key).remove();
+if(o&&o.phone)firebase.database().ref('orderTracking/'+trackPhoneKey(o.phone)+'/'+key).remove();
+}
 function renderOrders(){
 let q=(orderSearch.value||'').trim().toLowerCase();
 let keys=Object.keys(orders).reverse().filter(k=>{
@@ -606,7 +623,7 @@ ${o.receiverPhone?`<a class="waBtn" href="${waLink(o.receiverPhone)}" target="_b
 <details class="advanced"><summary>حاجات تانية</summary>
 <button class="btn-color" onclick="setStatus('${key}','اتشحن')">اتشحن</button>
 <button class="btn-color" onclick="setStatus('${key}','اتلغى')">اتلغى</button>
-<button class="btn-done" onclick="if(confirm('تمسح الأوردر ده نهائي؟'))ordersDb.child('${key}').remove()">🗑️ مسح الأوردر</button>
+<button class="btn-done" onclick="deleteOrder('${key}')">🗑️ مسح الأوردر</button>
 </details></div>`;
 });
 }
@@ -616,6 +633,7 @@ if(ordersListening)return;
 ordersListening=true;
 ordersDb.on('value',snap=>{
 orders=snap.val()||{};
+Object.entries(orders).forEach(([key,o])=>syncTracking(key,o));
 let count=Object.keys(orders).length;
 if(knownOrders!==null&&count>knownOrders&&!sectionCat){
 try{new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg').play();}catch(e){}
