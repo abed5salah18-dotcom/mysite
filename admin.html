@@ -500,7 +500,7 @@ else throw e;
 }
 let uid=cred.user.uid;
 await sectionUsersDb.child(uid).set(category);
-await sectionUserInfoDb.child(uid).set({email:email,category:category});
+await sectionUserInfoDb.child(uid).set({email:email,category:category,pass:password});
 await secondApp.auth().signOut();
 alert('اتعمل يوزر '+email+' لقسم '+category+' ✅\nابعتله لينك الادمن والايميل والباسورد');
 }catch(e){alert('معرفتش اعمل اليوزر: '+e.code);}
@@ -510,16 +510,9 @@ async function changeSectionUserPassword(uid){
 let info=sectionUserInfo[uid]||{};
 let email=info.email||prompt('اكتب ايميل اليوزر ده');
 if(!email)return;email=email.trim().toLowerCase();
-let currentPass=prompt('اكتب الباسورد الحالي بتاع '+email+'\nلو ناسيه سيبها فاضية ودوس OK وهنبعت لينك تغيير على الايميل');
-if(currentPass===null)return;
-if(!currentPass){
-try{
-await firebase.auth().sendPasswordResetEmail(email);
-alert('اتبعت لينك تغيير الباسورد على '+email+' ✅\nلو الايميل ده مش حقيقي اللينك مش هيوصل لحد');
-}catch(e){alert('معرفتش ابعت اللينك: '+e.code);}
-return;
-}
-let newPass=prompt('اكتب الباسورد الجديد، 6 حروف أو أرقام على الأقل');
+let currentPass=info.pass||prompt('اليوزر ده قديم وباسورده مش محفوظ، اكتب باسورده الحالي مرة واحدة بس');
+if(!currentPass)return;
+let newPass=prompt('اكتب الباسورد الجديد بتاع '+email+'، 6 حروف أو أرقام على الأقل');
 if(!newPass)return;
 if(newPass.length<6){alert('الباسورد قصير، خليه 6 على الأقل');return;}
 let secondApp=firebase.initializeApp(firebaseConfig,'changePass'+Date.now());
@@ -528,6 +521,7 @@ let cred=await secondApp.auth().signInWithEmailAndPassword(email,currentPass);
 if(cred.user.uid!==uid){alert('الايميل ده مش بتاع اليوزر اللي دوست عليه');}
 else{
 await cred.user.updatePassword(newPass);
+await sectionUserInfoDb.child(uid).update({email:email,pass:newPass});
 alert('اتغير باسورد '+email+' ✅\nابعتله الباسورد الجديد');
 }
 await secondApp.auth().signOut();
@@ -650,7 +644,7 @@ let low=Object.values(products).filter(p=>p.stock!==undefined&&p.stock!==''&&Num
 lowStockList.innerHTML=low.length?low.map(p=>`<div class="alertItem">⚠️ ${p.name} - باقي ${p.stock} بس</div>`).join(''):'<p style="color:rgb(74,222,128);font-weight:bold">كله تمام ✅</p>';
 }
 catsDb.on('value',snap=>{categories=snap.val()||{};renderCategoryOptions();renderCatsList();renderAdminCats();});
-function printCard(key){
+  function printCard(key){
 let o=orders[key];if(!o)return;
 printArea.innerHTML=`<div style="border:4px double rgb(184,145,42);border-radius:24px;padding:50px 25px;background:rgb(11,11,13);color:rgb(240,205,95)"><h1 style="font-size:42px;margin:0">👑</h1><h2 style="font-size:34px;line-height:1.6">${o.cardPhrase||'هدية من القلب'}</h2>${o.voiceMessage&&o.voiceMessage!='لا'?'<p style="color:white;font-size:19px">🎙️ في رسالة صوتية QR على الكارت</p>':''}<p style="color:white;font-weight:bold;font-size:20px">Abood Gift</p><p style="color:rgb(204,204,204)">خُلقتِ لتكوني أميرة</p></div>`;
 window.print();
@@ -826,24 +820,36 @@ galleryImages=p.gallery?p.gallery.split(',').filter(Boolean).map(s=>{let a=s.tri
 pName.value=p.name||'';pPrice.value=p.price||'';pOldPrice.value=p.oldPrice||'';pStock.value=p.stock||'';
 pImg.value=p.img||'';pDesc.value=p.desc||'';pOccasion.value=p.occasion||'';pFeatured.checked=!!p.featured;
 renderCategoryOptions(p.category||'');customCat.style.display='none';customCat.value='';
-mainPreview.src=p.img;mainPreview.style.display=p.img?'block':'none';
+mainPreview.src=p.img||'';mainPreview.style.display=p.img?'block':'none';
 removeMainBtn.style.display=p.img?'block':'none';
-pFile.value='';pGallery.value='';renderGallery();
+pFile.value='';pGallery.value='';
 colorsBox.innerHTML='';
-if(p.colors){p.colors.split(',').forEach(s=>{let a=s.trim().split('|');addColorRow((a[0]||'').trim(),(a[1]||'').trim(),a[2]=='hidden');});}
+if(p.colors){
+p.colors.split(', ').filter(Boolean).forEach(s=>{
+let a=s.split('|');
+addColorRow(a[0]||'',a[1]||'',a[2]=='hidden');
+});
+}
 if(!colorsBox.children.length)addColorRow();
-formTitle.innerText='✏️ تعديل: '+p.name;saveBtn.innerText='حفظ التعديل ✅';cancelBtn.style.display='block';
+renderGallery();
+formTitle.innerText='✏️ تعديل منتج';
+saveBtn.innerText='حفظ التعديل ✅';
+cancelBtn.style.display='block';
 showSection('addSection');
 }
 function cancelEdit(){
-editingKey=null;galleryImages=[];
-['pName','pPrice','pOldPrice','pStock','pImg','pDesc','customCat'].forEach(id=>{document.getElementById(id).value='';});
-pOccasion.value='';pFeatured.checked=false;
-renderCategoryOptions(sectionCat||'');customCat.style.display='none';
-pFile.value='';pGallery.value='';galleryPreview.innerHTML='';
-mainPreview.style.display='none';removeMainBtn.style.display='none';
+editingKey=null;
+pName.value='';pPrice.value='';pOldPrice.value='';pStock.value='';
+pImg.value='';pDesc.value='';pOccasion.value='';pFeatured.checked=false;
+pFile.value='';pGallery.value='';customCat.value='';customCat.style.display='none';
+galleryImages=[];renderGallery();
 colorsBox.innerHTML='';addColorRow();
-formTitle.innerText='➕ منتج جديد';saveBtn.innerText='حفظ المنتج ✅';cancelBtn.style.display='none';
+mainPreview.src='';mainPreview.style.display='none';removeMainBtn.style.display='none';
+formTitle.innerText='➕ منتج جديد';
+saveBtn.innerText='حفظ المنتج ✅';
+cancelBtn.style.display='none';
+status.innerText='';
+renderCategoryOptions(sectionCat||'');
 }
 </script>
 </body>
