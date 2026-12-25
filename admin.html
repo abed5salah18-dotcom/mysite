@@ -124,7 +124,7 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 </div>
 <div id="moreSection" class="section"><div class="box" style="padding:6px 14px">
 <button class="moreBtn" onclick="showSection('giftSection')"><span class="ic">📱</span> ارقامي والجمل والاضافات <span class="arrow">‹</span></button>
-<button class="moreBtn" onclick="showSection('categoriesSection')"><span class="ic">📂</span> الأقسام <span class="arrow">‹</span></button>
+<button class="moreBtn" onclick="showSection('categoriesSection')"><span class="ic">📂</span> الأقسام واليوزرز <span class="arrow">‹</span></button>
 <button class="moreBtn" onclick="showSection('salesSection')"><span class="ic">🚚</span> التوصيل والخصم والتغليف <span class="arrow">‹</span></button>
 <button class="moreBtn" onclick="showSection('backgroundSection')"><span class="ic">🎨</span> شكل المتجر واللوجو <span class="arrow">‹</span></button>
 <button class="moreBtn" onclick="showSection('linksSection')"><span class="ic">🔗</span> لينكات البراند <span class="arrow">‹</span></button>
@@ -225,7 +225,10 @@ label{font-weight:bold;font-size:14px;color:rgb(240,205,95)}
 <button class="btn-cancel" id="cancelBtn" onclick="cancelEdit()">الغاء التعديل ❌</button>
 <p id="status" style="text-align:center;font-weight:bold;color:rgb(240,205,95)"></p>
 </div></div>
-<div id="categoriesSection" class="section"><div class="box"><h2 style="text-align:center">📂 الأقسام</h2><input id="newCat" placeholder="اسم قسم جديد"><button class="btn-add" onclick="addCategory()">➕ اضافة القسم</button><div id="catsList"></div></div></div>
+<div id="categoriesSection" class="section">
+<div class="box"><h2 style="text-align:center">📂 الأقسام</h2><input id="newCat" placeholder="اسم قسم جديد، مثال: ميكب 💄"><button class="btn-add" onclick="addCategory()">➕ اضافة القسم</button><div id="catsList"></div></div>
+<div class="box"><h2 style="text-align:center">👤 يوزرز الأقسام</h2><div id="sectionUsersList"></div></div>
+</div>
 <div id="ordersSection" class="section">
 <div class="searchBox">
 <input id="orderSearch" placeholder="🔍 دور برقم الموبايل او الاسم" oninput="renderOrders()">
@@ -300,6 +303,9 @@ var settingsDb=firebase.database().ref('settings');
 var linksDb=firebase.database().ref('brandLinks');
 var areasDb=firebase.database().ref('deliveryAreas');
 var couponsDb=firebase.database().ref('coupons');
+var sectionUsersDb=firebase.database().ref('sectionUsers');
+var sectionUserInfoDb=firebase.database().ref('sectionUserInfo');
+let sectionUsers={},sectionUserInfo={};
 let products={},categories={},brandLinks={},areas={},coupons={},editingKey=null,galleryImages=[],adminCat='الكل';
 const DEFAULT_CATS=['فوانيس','دبدوب','سجادة','طقم صلاة','ورد','بوكسات','هدايا','رمضان','شوكولاتة'];
 const COLORS=['احمر','اسود','ابيض','ازرق','اخضر','اصفر','وردي','موف','بيج','بني','رمادي','دهبي','فضي','كحلي','زيتي','نبيتي','تركوازي','برتقالي','سماوي','كريمي','بينك','لبني','عنابي','جملي'];
@@ -465,8 +471,76 @@ function renderCatsList(){
 catsList.innerHTML='<button class="btn-add" onclick="ensure15Cats()">👑 جهزلي 15 قسم</button>'+catList().map(c=>{
 let count=Object.values(products).filter(p=>p.category==c.name).length;
 let safe=encodeURIComponent(c.name);
-return `<div class="catRow ${c.hidden?'hiddenCat':''}"><b>📂 ${c.name}</b> <span style="color:rgb(136,136,136);font-size:12px">(${count})${c.hidden?' - مخفي 🙈':''}</span><div class="catBtns"><button class="bShow" onclick="enterCategory(decodeURIComponent('${safe}'))">👑 ادخل القسم</button><button class="bMove" onclick="moveCategory(decodeURIComponent('${safe}'),-1)">⬆️</button><button class="bMove" onclick="moveCategory(decodeURIComponent('${safe}'),1)">⬇️</button><button class="bEdit" onclick="renameCategory(decodeURIComponent('${safe}'))">✏️ الاسم</button><button class="${c.hidden?'bShow':'bHide'}" onclick="toggleCategory(decodeURIComponent('${safe}'))">${c.hidden?'👁️ اظهر':'🙈 اخفي'}</button><button class="bDel" onclick="deleteCategory(decodeURIComponent('${safe}'))">🗑️ مسح</button></div></div>`;
+return `<div class="catRow ${c.hidden?'hiddenCat':''}"><b>📂 ${c.name}</b> <span style="color:rgb(136,136,136);font-size:12px">(${count})${c.hidden?' - مخفي 🙈':''}</span><div class="catBtns"><button class="bShow" onclick="enterCategory(decodeURIComponent('${safe}'))">👑 ادخل القسم</button><button class="bEdit" onclick="makeSectionUser(decodeURIComponent('${safe}'))">👤 اعمل يوزر</button><button class="bMove" onclick="moveCategory(decodeURIComponent('${safe}'),-1)">⬆️</button><button class="bMove" onclick="moveCategory(decodeURIComponent('${safe}'),1)">⬇️</button><button class="bEdit" onclick="renameCategory(decodeURIComponent('${safe}'))">✏️ الاسم</button><button class="${c.hidden?'bShow':'bHide'}" onclick="toggleCategory(decodeURIComponent('${safe}'))">${c.hidden?'👁️ اظهر':'🙈 اخفي'}</button><button class="bDel" onclick="deleteCategory(decodeURIComponent('${safe}'))">🗑️ مسح</button></div></div>`;
 }).join('');
+}
+function renderSectionUsers(){
+let uids=[...new Set([...Object.keys(sectionUsers),...Object.keys(sectionUserInfo)])];
+sectionUsersList.innerHTML=uids.length?uids.map(uid=>{
+let info=sectionUserInfo[uid]||{};
+let cat=sectionUsers[uid]||info.category||'-';
+return `<div class="catRow"><b>👤 ${info.email||'يوزر قديم'}</b><br><span style="color:rgb(204,204,204);font-size:13px">القسم: ${cat}</span><div class="catBtns"><button class="bEdit" onclick="changeSectionUserPassword('${uid}')">🔑 غير الباسورد</button><button class="bDel" onclick="deleteSectionUser('${uid}')">🗑️ شيل صلاحيته</button></div></div>`;
+}).join(''):'<p style="text-align:center;color:rgb(136,136,136)">لسه معملتش يوزرز، دوس 👤 اعمل يوزر جنب أي قسم</p>';
+}
+sectionUsersDb.on('value',snap=>{sectionUsers=snap.val()||{};renderSectionUsers();});
+sectionUserInfoDb.on('value',snap=>{sectionUserInfo=snap.val()||{};renderSectionUsers();});
+async function makeSectionUser(category){
+let email=prompt('اكتب ايميل يوزر قسم '+category+'\nمثال: makeup@aboodgift.com');
+if(!email)return;email=email.trim().toLowerCase();
+let password=prompt('اكتب باسورد اليوزر، 6 حروف أو أرقام على الأقل');
+if(!password)return;
+if(password.length<6){alert('الباسورد قصير، خليه 6 على الأقل');return;}
+let secondApp=firebase.initializeApp(firebaseConfig,'makeUser'+Date.now());
+try{
+let cred;
+try{cred=await secondApp.auth().createUserWithEmailAndPassword(email,password);}
+catch(e){
+if(e.code=='auth/email-already-in-use')cred=await secondApp.auth().signInWithEmailAndPassword(email,password);
+else throw e;
+}
+let uid=cred.user.uid;
+await sectionUsersDb.child(uid).set(category);
+await sectionUserInfoDb.child(uid).set({email:email,category:category});
+await secondApp.auth().signOut();
+alert('اتعمل يوزر '+email+' لقسم '+category+' ✅\nابعتله لينك الادمن والايميل والباسورد');
+}catch(e){alert('معرفتش اعمل اليوزر: '+e.code);}
+try{await secondApp.delete();}catch(e){}
+}
+async function changeSectionUserPassword(uid){
+let info=sectionUserInfo[uid]||{};
+let email=info.email||prompt('اكتب ايميل اليوزر ده');
+if(!email)return;email=email.trim().toLowerCase();
+let currentPass=prompt('اكتب الباسورد الحالي بتاع '+email+'\nلو ناسيه سيبها فاضية ودوس OK وهنبعت لينك تغيير على الايميل');
+if(currentPass===null)return;
+if(!currentPass){
+try{
+await firebase.auth().sendPasswordResetEmail(email);
+alert('اتبعت لينك تغيير الباسورد على '+email+' ✅\nلو الايميل ده مش حقيقي اللينك مش هيوصل لحد');
+}catch(e){alert('معرفتش ابعت اللينك: '+e.code);}
+return;
+}
+let newPass=prompt('اكتب الباسورد الجديد، 6 حروف أو أرقام على الأقل');
+if(!newPass)return;
+if(newPass.length<6){alert('الباسورد قصير، خليه 6 على الأقل');return;}
+let secondApp=firebase.initializeApp(firebaseConfig,'changePass'+Date.now());
+try{
+let cred=await secondApp.auth().signInWithEmailAndPassword(email,currentPass);
+if(cred.user.uid!==uid){alert('الايميل ده مش بتاع اليوزر اللي دوست عليه');}
+else{
+await cred.user.updatePassword(newPass);
+alert('اتغير باسورد '+email+' ✅\nابعتله الباسورد الجديد');
+}
+await secondApp.auth().signOut();
+}catch(e){
+alert(e.code=='auth/wrong-password'||e.code=='auth/invalid-credential'?'الباسورد الحالي غلط ❌':'معرفتش اغير الباسورد: '+e.code);
+}
+try{await secondApp.delete();}catch(e){}
+}
+async function deleteSectionUser(uid){
+if(!confirm('تشيل صلاحية اليوزر ده؟ مش هيقدر يدخل قسمه تاني'))return;
+await sectionUsersDb.child(uid).remove();
+await sectionUserInfoDb.child(uid).remove();
+alert('اتشالت صلاحيته ✅');
 }
 async function addCategory(){
 let name=newCat.value.trim();if(!name){alert('اكتب اسم القسم الاول');return;}
@@ -485,6 +559,9 @@ for(let key in products)if(products[key].category==oldName)await db.child(key).u
 let usersSnap=await firebase.database().ref('sectionUsers').once('value');
 let users=usersSnap.val()||{};
 for(let uid in users)if(users[uid]==oldName)await firebase.database().ref('sectionUsers/'+uid).set(newName);
+let infoSnap=await sectionUserInfoDb.once('value');
+let infos=infoSnap.val()||{};
+for(let uid in infos)if(infos[uid].category==oldName)await sectionUserInfoDb.child(uid).update({category:newName});
 if(adminCat==oldName)adminCat=newName;
 alert('اتغير اسم القسم ✅');
 }
@@ -501,6 +578,7 @@ for(let i=0;i<list.length;i++){let entry=await ensureCat(list[i].name);await cat
 async function deleteCategory(name){
 let count=Object.values(products).filter(p=>p.category==name).length;
 if(count){alert('القسم ده فيه '+count+' منتج');return;}
+if(Object.values(sectionUsers).includes(name)){alert('القسم ده ليه يوزر، شيل صلاحيته الاول من تحت');return;}
 if(!confirm('تمسح قسم '+name+'؟'))return;
 let entry=await ensureCat(name);await catsDb.child(entry.key).remove();
 }
@@ -519,8 +597,13 @@ let tmp=keys[idx];keys[idx]=keys[other];keys[other]=tmp;
 for(let i=0;i<keys.length;i++)await db.child(keys[i]).update({sortOrder:i});
 }
 async function duplicateProduct(key){
+if(sectionCat&&products[key].category!==sectionCat){alert('المنتج ده مش في قسمك');return;}
 let copy={...products[key]};copy.name=copy.name+' نسخة';copy.sortOrder=Object.keys(products).length;
 await db.push(copy);alert('اتنسخ المنتج ✅');
+}
+function deleteProduct(key){
+if(sectionCat&&products[key].category!==sectionCat){alert('المنتج ده مش في قسمك');return;}
+if(confirm('تمسح منتج '+products[key].name+'؟'))db.child(key).remove();
 }
 function renderAdminProducts(){
 if(sectionCat)adminCat=sectionCat;
@@ -532,7 +615,7 @@ return (adminCat=='الكل'||p.category==adminCat)&&(!q||(p.name+' '+(p.categor
 list.innerHTML=keys.length?'':'<p style="text-align:center;grid-column:1/-1">مفيش منتجات مطابقة</p>';
 keys.forEach(key=>{
 let p=products[key],code='AB-'+(Object.keys(products).indexOf(key)+1);
-list.innerHTML+=`<div class="card">${p.featured?'<div class="starBadge">⭐ مميز</div>':''}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.category||'من غير قسم'}${p.occasion?' - 🎉 '+p.occasion:''} - ${code}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} ${settings.currency||'جنيه'}</p><div class="moveBtns"><button onclick="moveProduct('${key}',-1)">⬆️</button><button onclick="moveProduct('${key}',1)">⬇️</button></div><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-color" onclick="duplicateProduct('${key}')">📄 نسخ المنتج</button><button class="btn-del" onclick="if(confirm('تمسح؟'))db.child('${key}').remove()">🗑️ مسح</button></div>`;
+list.innerHTML+=`<div class="card">${p.featured?'<div class="starBadge">⭐ مميز</div>':''}<img src="${p.img}"><h3>${p.name}</h3><p class="desc">${p.category||'من غير قسم'}${p.occasion?' - 🎉 '+p.occasion:''} - ${code}</p><p class="stockTxt">${p.stock!==undefined&&p.stock!==''?'باقي '+p.stock+' قطعة':''}</p><p class="new">${p.price} ${settings.currency||'جنيه'}</p><div class="moveBtns"><button onclick="moveProduct('${key}',-1)">⬆️</button><button onclick="moveProduct('${key}',1)">⬇️</button></div><button class="btn-edit" onclick="editProduct('${key}')">✏️ تعديل</button><button class="btn-color" onclick="duplicateProduct('${key}')">📄 نسخ المنتج</button><button class="btn-del" onclick="deleteProduct('${key}')">🗑️ مسح</button></div>`;
 });
 }
 function todayStr(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -704,6 +787,7 @@ renderCategoryOptions();renderCatsList();renderAdminCats();renderAdminProducts()
 });
 async function saveProduct(){
 try{
+if(editingKey&&sectionCat&&products[editingKey].category!==sectionCat){alert('المنتج ده مش في قسمك');return;}
 saveBtn.disabled=true;status.innerText='⏳ جاري رفع الصور...';
 let mainImg=pImg.value.trim();
 if(pFile.files[0])mainImg=await uploadFile(pFile.files[0]);
